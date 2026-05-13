@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zombie Attack v2.3</title>
+<link id="za-favicon" rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23cc2200'/><text x='16' y='23' font-size='20' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold'>Z</text></svg>">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+html,body { width:100vw; height:100vh; overflow:hidden; background:#0a0a0a; font-family:'Courier New',monospace; color:#e0e0e0; }
+canvas { display:block; }
+.za-screen { position:fixed; top:0; left:0; width:100%; height:100%; display:none; flex-direction:column; align-items:center; justify-content:center; }
+.za-screen.active { display:flex; }
+#za-bg-canvas { position:fixed; top:0; left:0; z-index:0; }
+.za-menu-content { position:relative; z-index:10; display:flex; flex-direction:column; align-items:center; }
+
+/* ── LOGIN SCREEN ── */
+#za-login-screen {
+  position:fixed; top:0; left:0; width:100%; height:100%;
+  background:#0a0a0a; z-index:800;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+}
+#za-login-screen.hidden { display:none; }
+.za-login-box {
+  position:relative; z-index:10;
+  display:flex; flex-direction:column; align-items:center;
+  border:1px solid #1a1a1a; padding:48px 56px;
+  min-width:340px; max-width:420px; width:90%;
+  background:rgba(12,12,12,0.97);
+  box-shadow:0 0 80px rgba(204,34,0,0.06);
+}
+.za-login-title { font-size:clamp(1.8rem,4vw,2.8rem); font-weight:900; letter-spacing:.15em; color:#cc2200; text-transform:uppercase; margin-bottom:4px; }
+.za-login-sub { font-size:.62rem; letter-spacing:.4em; color:#333; text-transform:uppercase; margin-bottom:36px; }
+.za-gmail-form { width:100%; display:flex; flex-direction:column; gap:0; }
+.za-gmail-step { display:none; flex-direction:column; gap:0; }
+.za-gmail-step.active { display:flex; }
+.za-gmail-heading { font-size:1.1rem; font-weight:900; color:#e8eaed; letter-spacing:.02em; margin-bottom:4px; text-transform:none; font-family:'Google Sans',Arial,sans-serif; }
+.za-gmail-subheading { font-size:.78rem; color:#9aa0a6; margin-bottom:20px; font-family:Arial,sans-serif; letter-spacing:.01em; }
+.za-gmail-input-wrap { position:relative; margin-bottom:6px; }
+.za-gmail-input { width:100%; background:transparent; border:1px solid #3c4043; color:#e8eaed; font-family:Arial,sans-serif; font-size:.9rem; padding:13px 14px; outline:none; border-radius:4px; transition:border-color .15s; letter-spacing:normal; }
+.za-gmail-input:focus { border-color:#8ab4f8; }
+.za-gmail-input::placeholder { color:#5f6368; }
+.za-gmail-input-label { position:absolute; left:13px; top:14px; font-size:.9rem; color:#9aa0a6; pointer-events:none; transition:all .15s; font-family:Arial,sans-serif; background:transparent; }
+.za-gmail-input:focus ~ .za-gmail-input-label,
+.za-gmail-input:not(:placeholder-shown) ~ .za-gmail-input-label { top:-8px; font-size:.68rem; color:#8ab4f8; background:#0d0d0d; padding:0 4px; left:10px; }
+.za-gmail-hint { font-size:.72rem; color:#9aa0a6; margin-bottom:14px; font-family:Arial,sans-serif; line-height:1.5; }
+.za-gmail-err { font-size:.72rem; color:#f28b82; margin-bottom:8px; font-family:Arial,sans-serif; display:none; min-height:18px; }
+.za-gmail-row { display:flex; justify-content:space-between; align-items:center; margin-top:6px; }
+.za-gmail-back-btn { background:none; border:none; color:#8ab4f8; font-family:Arial,sans-serif; font-size:.82rem; cursor:pointer; padding:10px 6px; text-transform:none; transition:color .12s; }
+.za-gmail-back-btn:hover { color:#aecbfa; }
+.za-gmail-next-btn { background:#8ab4f8; border:none; color:#202124; font-family:'Google Sans',Arial,sans-serif; font-size:.82rem; font-weight:700; cursor:pointer; padding:10px 24px; border-radius:4px; text-transform:none; transition:background .12s; }
+.za-gmail-next-btn:hover { background:#aecbfa; }
+.za-guest-btn { width:100%; background:transparent; border:1px solid #3c4043; color:#9aa0a6; font-family:Arial,sans-serif; font-size:.82rem; text-transform:none; padding:11px 0; cursor:pointer; transition:all .15s; border-radius:4px; }
+.za-guest-btn:hover { border-color:#8ab4f8; color:#e8eaed; background:rgba(138,180,248,.08); }
+.g-blue{fill:#4285f4}.g-red{fill:#ea4335}.g-yellow{fill:#fbbc05}.g-green{fill:#34a853}
+
+/* ── USER BADGE ── */
+#za-user-badge { position:fixed; top:10px; left:14px; z-index:25; display:none; align-items:center; gap:8px; background:rgba(10,10,10,0.88); border:1px solid #1c1c1c; padding:5px 10px 5px 5px; pointer-events:all; }
+#za-user-badge.visible { display:flex; }
+#za-user-avatar { width:28px; height:28px; border-radius:50%; border:1px solid #2a2a2a; background:#1a0800; display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0; font-size:.65rem; color:#cc2200; font-weight:900; }
+#za-user-name { font-size:.58rem; color:#aaa; letter-spacing:.1em; max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#za-user-email { font-size:.46rem; color:#333; letter-spacing:.08em; max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#za-signout-btn { background:none; border:1px solid #1e1e1e; color:#333; cursor:pointer; font-family:'Courier New',monospace; font-size:.48rem; letter-spacing:.15em; padding:3px 7px; text-transform:uppercase; transition:all .12s; margin-left:4px; }
+#za-signout-btn:hover { border-color:#cc2200; color:#cc2200; }
+
+/* ── TITLE ── */
+.za-title { font-size:clamp(2.5rem,6vw,5rem); font-weight:900; letter-spacing:.15em; color:#cc2200; text-transform:uppercase; position:relative; animation:titleEntrance 1.2s cubic-bezier(.22,1,.36,1) both, titleGlow 3s ease-in-out 1.2s infinite; cursor:default; user-select:none; }
+.za-title::before { content:'ZOMBIE ATTACK'; position:absolute; left:0; top:0; color:#ff4422; clip-path:inset(0 0 60% 0); animation:glitchTop 4s infinite steps(1); pointer-events:none; }
+.za-title::after  { content:'ZOMBIE ATTACK'; position:absolute; left:0; top:0; color:#ff0000; clip-path:inset(60% 0 0 0); animation:glitchBot 4s infinite steps(1); pointer-events:none; }
+@keyframes titleEntrance { 0%{opacity:0;transform:scaleX(1.18) scaleY(.7) translateY(-18px);filter:blur(8px);} 60%{opacity:1;transform:scaleX(.97) scaleY(1.04) translateY(3px);filter:blur(0);} 80%{transform:scaleX(1.01) scaleY(.98);} 100%{transform:scaleX(1) scaleY(1) translateY(0);opacity:1;} }
+@keyframes titleGlow { 0%,100%{text-shadow:0 0 18px rgba(204,34,0,.55),0 0 40px rgba(204,34,0,.2);} 50%{text-shadow:0 0 30px rgba(255,60,0,.85),0 0 70px rgba(204,34,0,.45),0 0 110px rgba(204,34,0,.15);} }
+@keyframes glitchTop { 0%,92%,100%{transform:translate(0,0);opacity:0;} 93%{transform:translate(-4px,-2px);opacity:.7;} 94%{transform:translate(4px,1px);opacity:.5;} 95%{transform:translate(-2px,0);opacity:.8;} 96%,97%{transform:translate(0,0);opacity:0;} 98%{transform:translate(3px,-1px);opacity:.6;} 99%{transform:translate(0,0);opacity:0;} }
+@keyframes glitchBot { 0%,92%,100%{transform:translate(0,0);opacity:0;} 93%{transform:translate(4px,1px);opacity:.6;} 95%{transform:translate(-3px,-2px);opacity:.5;} 96%,97%{transform:translate(0,0);opacity:0;} 98%{transform:translate(-4px,2px);opacity:.7;} 99%{transform:translate(0,0);opacity:0;} }
+.za-subtitle { font-size:clamp(.6rem,1.2vw,.8rem); letter-spacing:.5em; color:#555; text-transform:uppercase; margin-top:6px; margin-bottom:28px; animation:fadeInUp .8s ease 1.3s both; }
+@keyframes fadeInUp { from{opacity:0;transform:translateY(10px);} to{opacity:1;transform:translateY(0);} }
+
+.za-btn { background:transparent; border:1px solid #cc2200; color:#cc2200; font-family:'Courier New',monospace; font-size:.85rem; letter-spacing:.25em; text-transform:uppercase; padding:12px 0; cursor:pointer; width:240px; transition:all .15s; margin:4px 0; position:relative; overflow:hidden; }
+.za-btn::before { content:''; position:absolute; left:0; top:0; height:100%; width:0; background:#cc2200; transition:width .15s; z-index:0; }
+.za-btn:hover::before { width:100%; }
+.za-btn span { position:relative; z-index:1; pointer-events:none; }
+.za-btn:hover span { color:#0a0a0a; }
+.za-btn.green { border-color:#22cc44; color:#22cc44; }
+.za-btn.green::before { background:#22cc44; }
+.za-version { position:fixed; top:12px; right:18px; font-size:.6rem; color:#2a2a2a; letter-spacing:.2em; z-index:20; }
+
+.za-char-select { display:flex; align-items:center; gap:16px; margin-bottom:20px; }
+.za-char-arr { background:none; border:1px solid #333; color:#555; cursor:pointer; width:30px; height:30px; font-family:'Courier New',monospace; font-size:1rem; transition:all .15s; }
+.za-char-arr:hover { border-color:#cc2200; color:#cc2200; }
+.za-char-info { display:flex; flex-direction:column; align-items:center; gap:5px; }
+#za-char-canvas { display:block; border:1px solid #1c1c1c; background:#0d0d0d; }
+#za-char-name { font-size:.62rem; color:#cc2200; letter-spacing:.3em; text-transform:uppercase; }
+#za-char-stat { font-size:.53rem; color:#444; letter-spacing:.12em; text-align:center; }
+#za-char-ability { font-size:.5rem; color:#cc6600; letter-spacing:.1em; text-align:center; margin-top:2px; }
+
+#za-announcer-box { position:fixed; top:0; left:0; width:100%; z-index:20; display:flex; align-items:center; justify-content:center; gap:18px; padding:9px 20px; background:rgba(10,10,10,0.92); border-bottom:1px solid #1a0800; pointer-events:none; }
+#za-announcer-text { font-size:.72rem; color:#cc5533; letter-spacing:.1em; transition:opacity .35s; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:80vw; }
+#za-announcer-title-label { font-size:.72rem; color:#cc2200; letter-spacing:.3em; text-transform:uppercase; font-weight:900; white-space:nowrap; flex-shrink:0; }
+#za-announcer-sep { color:#331100; font-size:.7rem; flex-shrink:0; }
+#za-dev-toggle-btn { position:fixed; bottom:28px; left:20px; z-index:500; background:rgba(0,0,0,.9); border:1px solid #333; color:#555; font-family:'Courier New',monospace; font-size:.6rem; letter-spacing:.15em; padding:6px 14px; cursor:pointer; transition:all .15s; }
+#za-dev-toggle-btn:hover, #za-dev-toggle-btn.active { border-color:#cc2200; color:#cc2200; }
+#za-dev-panel { position:fixed; bottom:72px; left:20px; z-index:500; width:400px; background:#0d0d0d; border:1px solid #cc2200; display:none; flex-direction:column; box-shadow:0 0 30px rgba(204,34,0,.15); }
+#za-dev-panel.open { display:flex; }
+#za-dev-panel-header { background:rgba(204,34,0,.08); border-bottom:1px solid rgba(204,34,0,.25); padding:10px 14px; display:flex; align-items:center; justify-content:space-between; }
+#za-dev-panel-header h3 { font-size:.65rem; letter-spacing:.35em; color:#cc2200; text-transform:uppercase; }
+.dev-live-dot { width:6px; height:6px; background:#cc2200; border-radius:50%; animation:devpulse 1.3s infinite; }
+@keyframes devpulse { 0%,100%{opacity:1} 50%{opacity:.15} }
+#za-dev-tabs { display:flex; border-bottom:1px solid #181818; background:#090909; }
+.za-dev-tab { flex:1; padding:8px 0; font-size:.52rem; letter-spacing:.15em; text-transform:uppercase; color:#383838; cursor:pointer; text-align:center; border:none; background:transparent; font-family:'Courier New',monospace; transition:all .12s; border-bottom:2px solid transparent; }
+.za-dev-tab:hover { color:#666; }
+.za-dev-tab.active { color:#cc2200; border-bottom-color:#cc2200; }
+.za-dev-tab-pane { display:none; flex-direction:column; gap:10px; padding:13px 14px; }
+.za-dev-tab-pane.active { display:flex; }
+#za-dev-msg-list { display:flex; flex-direction:column; gap:3px; max-height:150px; overflow-y:auto; }
+#za-dev-msg-list::-webkit-scrollbar { width:3px; }
+#za-dev-msg-list::-webkit-scrollbar-thumb { background:#cc220044; }
+.za-dev-msg-row { display:flex; align-items:flex-start; gap:7px; background:#111; border:1px solid #1c1c1c; padding:7px 10px; transition:border-color .1s; }
+.za-dev-msg-row.now-playing { border-color:#cc220055; background:#cc22000a; }
+.za-msg-dot { width:5px; height:5px; border-radius:50%; background:#252525; margin-top:5px; flex-shrink:0; }
+.za-dev-msg-row.now-playing .za-msg-dot { background:#cc2200; }
+.za-msg-body { flex:1; font-size:.7rem; color:#666; line-height:1.45; word-break:break-word; }
+.za-dev-msg-row.now-playing .za-msg-body { color:#cc5533; }
+.za-msg-btns { display:flex; gap:3px; flex-shrink:0; }
+.za-msg-btn { background:none; border:1px solid #222; color:#444; cursor:pointer; font-size:.56rem; padding:2px 7px; font-family:'Courier New',monospace; line-height:1.6; transition:all .1s; white-space:nowrap; }
+.za-msg-btn:hover { border-color:#cc2200; color:#cc2200; }
+.za-msg-btn.go:hover { border-color:#22cc44; color:#22cc44; }
+.za-dev-empty { font-size:.62rem; color:#2a2a2a; text-align:center; padding:14px 0; letter-spacing:.1em; }
+.za-dev-count { font-size:.58rem; color:#333; letter-spacing:.15em; text-align:center; }
+.za-dev-row-btns { display:flex; gap:6px; }
+.za-dev-btn { flex:1; background:transparent; border:1px solid #cc2200; color:#cc2200; font-family:'Courier New',monospace; font-size:.6rem; letter-spacing:.18em; padding:7px 0; cursor:pointer; text-transform:uppercase; transition:all .12s; }
+.za-dev-btn:hover { background:#cc2200; color:#000; }
+.za-dev-btn.dim { border-color:#282828; color:#383838; }
+.za-dev-btn.dim:hover { background:#1a1a1a; color:#666; border-color:#333; }
+.za-dev-btn.ok { border-color:#22cc44; color:#22cc44; }
+.za-dev-btn.ok:hover { background:#22cc44; color:#000; }
+.za-dev-btn.warn { border-color:#cc8800; color:#cc8800; }
+.za-dev-btn.warn:hover { background:#cc8800; color:#000; }
+.za-dev-label { font-size:.56rem; letter-spacing:.25em; color:#383838; text-transform:uppercase; }
+#za-dev-compose-area { width:100%; background:#0a0a0a; border:1px solid #202020; color:#cccccc; font-family:'Courier New',monospace; font-size:.78rem; padding:9px 10px; outline:none; resize:none; height:72px; line-height:1.55; transition:border-color .15s; }
+#za-dev-compose-area:focus { border-color:#cc220077; }
+#za-dev-compose-area::placeholder { color:#252525; }
+.za-dev-hint { font-size:.55rem; color:#292929; letter-spacing:.1em; }
+.za-dev-ctrl-row { display:flex; align-items:center; justify-content:space-between; padding:7px 0; border-bottom:1px solid #111; }
+.za-dev-ctrl-label { font-size:.62rem; color:#555; letter-spacing:.15em; text-transform:uppercase; }
+.za-dev-ctrl-right { display:flex; align-items:center; gap:7px; }
+.za-dev-num-btn { background:none; border:1px solid #252525; color:#666; cursor:pointer; font-size:.65rem; width:24px; height:22px; font-family:'Courier New',monospace; line-height:1; transition:all .1s; }
+.za-dev-num-btn:hover { border-color:#cc2200; color:#cc2200; }
+.za-dev-ctrl-val { font-size:.72rem; color:#cc2200; min-width:36px; text-align:center; }
+.za-dev-mini-tog { width:36px; height:18px; background:#181818; border:1px solid #282828; cursor:pointer; position:relative; transition:background .15s; flex-shrink:0; }
+.za-dev-mini-tog.on { background:#cc2200; border-color:#aa1a00; }
+.za-dev-mini-tog::after { content:''; position:absolute; top:2px; left:2px; width:12px; height:12px; background:#383838; transition:left .15s,background .15s; }
+.za-dev-mini-tog.on::after { left:20px; background:#fff; }
+.za-dev-nav-row { display:flex; gap:5px; }
+.za-dev-nav-btn { flex:1; background:none; border:1px solid #222; color:#555; cursor:pointer; font-size:.62rem; padding:6px 0; font-family:'Courier New',monospace; transition:all .1s; }
+.za-dev-nav-btn:hover { border-color:#cc2200; color:#cc2200; }
+.za-dev-stat { font-size:.6rem; color:#333; letter-spacing:.15em; }
+#za-dev-idx-display { color:#cc2200; }
+#za-ban-input { width:100%; background:#0a0a0a; border:1px solid #202020; color:#ccc; font-family:'Courier New',monospace; font-size:.78rem; padding:7px 10px; outline:none; transition:border-color .15s; }
+#za-ban-input:focus { border-color:#cc880077; }
+#za-ban-list { display:flex; flex-direction:column; gap:3px; max-height:130px; overflow-y:auto; }
+.za-ban-row { display:flex; align-items:center; justify-content:space-between; background:#111; border:1px solid #1c1c1c; padding:5px 10px; }
+.za-ban-name { font-size:.68rem; color:#cc8800; letter-spacing:.1em; }
+.za-ban-reason { font-size:.55rem; color:#444; }
+.za-unban-btn { background:none; border:1px solid #282828; color:#444; cursor:pointer; font-size:.52rem; padding:2px 6px; font-family:'Courier New',monospace; transition:all .1s; }
+.za-unban-btn:hover { border-color:#22cc44; color:#22cc44; }
+
+.za-panel { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,.93); z-index:100; display:none; flex-direction:column; align-items:center; justify-content:center; }
+.za-panel.open { display:flex; }
+.za-panel-box { border:1px solid #cc2200; padding:32px 44px; min-width:400px; max-width:540px; width:90%; max-height:85vh; overflow-y:auto; }
+.za-panel-title { font-size:1.2rem; letter-spacing:.3em; color:#cc2200; text-transform:uppercase; margin-bottom:28px; text-align:center; }
+.za-setting-row { display:flex; align-items:center; justify-content:space-between; margin:12px 0; gap:16px; }
+.za-setting-label { font-size:.78rem; letter-spacing:.15em; color:#aaa; text-transform:uppercase; }
+input[type=range] { -webkit-appearance:none; appearance:none; width:130px; height:3px; background:#2a2a2a; outline:none; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:14px; height:14px; background:#cc2200; border-radius:0; cursor:pointer; }
+.za-toggle { width:44px; height:22px; background:#1a1a1a; border:1px solid #333; cursor:pointer; position:relative; transition:background .2s; flex-shrink:0; }
+.za-toggle.on { background:#cc2200; border-color:#cc2200; }
+.za-toggle::after { content:''; position:absolute; top:3px; left:3px; width:14px; height:14px; background:#555; transition:left .2s,background .2s; }
+.za-toggle.on::after { left:25px; background:#fff; }
+.za-setting-divider { border:none; border-top:1px solid #1a1a1a; margin:16px 0 4px; }
+.za-bg-preview { width:100%; height:52px; border:1px solid #222; background:#0a0a0a; margin:6px 0; overflow:hidden; position:relative; display:flex; align-items:center; justify-content:center; }
+#za-bg-preview-img { width:100%; height:100%; object-fit:cover; display:none; }
+#za-bg-preview-label { font-size:.52rem; color:#333; letter-spacing:.2em; position:absolute; }
+.za-bg-btn-row { display:flex; gap:6px; }
+.za-bg-btn { flex:1; background:transparent; border:1px solid #333; color:#555; font-family:'Courier New',monospace; font-size:.58rem; letter-spacing:.15em; padding:7px 0; cursor:pointer; text-transform:uppercase; transition:all .12s; }
+.za-bg-btn:hover { border-color:#cc2200; color:#cc2200; }
+.za-bg-btn.active-style { border-color:#cc2200; color:#cc2200; background:rgba(204,34,0,.08); }
+#za-bg-file-input { display:none; }
+
+/* ── PROFILE PICTURE ── */
+.za-pfp-preview-row { display:flex; align-items:center; gap:16px; margin:10px 0 4px; }
+.za-pfp-circle { width:62px; height:62px; border-radius:50%; border:2px solid #2a2a2a; background:#1a1a1a; overflow:hidden; display:flex; align-items:center; justify-content:center; flex-shrink:0; cursor:pointer; transition:border-color .15s, box-shadow .15s; }
+.za-pfp-circle:hover { border-color:#cc2200; box-shadow:0 0 14px rgba(204,34,0,.35); }
+.za-pfp-circle img { width:100%; height:100%; object-fit:cover; display:none; }
+.za-pfp-initials { font-size:1.4rem; color:#cc2200; font-weight:900; user-select:none; }
+.za-pfp-actions { display:flex; flex-direction:column; gap:6px; flex:1; }
+
+/* ── MUSIC — Provider Picker ── */
+#za-music-panel .za-panel-box {
+  padding:0; border:none; background:transparent;
+  min-width:unset; max-width:unset; width:100%; height:100%; max-height:100%;
+  display:flex; flex-direction:column; overflow:hidden;
+}
+#za-music-panel.open { background:rgba(0,0,0,0); }
+.za-trax-header {
+  display:flex; align-items:center; gap:10px; padding:8px 14px;
+  background:#0a0000; border-bottom:1px solid #1a0000; flex-shrink:0; z-index:201;
+}
+.za-trax-label { font-size:.72rem; color:#888; letter-spacing:.18em; font-family:'Courier New',monospace; text-transform:uppercase; }
+.za-music-provider-row { display:flex; gap:5px; }
+.za-music-prov-btn {
+  background:transparent; border:1px solid #333; color:#555;
+  font-family:'Courier New',monospace; font-size:.54rem; letter-spacing:.14em;
+  padding:4px 12px; cursor:pointer; transition:all .12s; text-transform:uppercase;
+}
+.za-music-prov-btn:hover { border-color:#cc2200; color:#cc2200; }
+.za-music-prov-btn.active { border-color:#cc2200; color:#cc2200; background:rgba(204,34,0,.1); }
+.za-trax-back { margin-left:auto; background:transparent; border:1px solid #333; color:#888; font-family:'Courier New',monospace; font-size:.52rem; letter-spacing:.12em; padding:4px 10px; cursor:pointer; transition:all .12s; text-transform:uppercase; }
+.za-trax-back:hover { border-color:#cc2200; color:#cc2200; }
+#za-trax-wrap { position:fixed; top:36px; left:0; right:0; bottom:0; z-index:200; background:#000; transform:translateX(-110%); transition:transform .18s ease; }
+#za-trax-wrap.music-open { transform:translateX(0); }
+#za-trax-frame { width:100%; height:100%; border:none; display:block; }
+
+/* ── PANIC OVERLAY ── */
+#za-panic-overlay { display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; z-index:99999; background:#f5f5f5; font-family:'Google Sans',Arial,sans-serif; color:#333; overflow:hidden; }
+#za-panic-overlay.active { display:flex; flex-direction:column; }
+#za-panic-topbar { background:#0770B5; display:flex; align-items:center; padding:0 18px; height:54px; flex-shrink:0; gap:14px; box-shadow:0 1px 4px rgba(0,0,0,.25); }
+#za-panic-topbar .sc-logo { font-size:1.18rem; font-weight:700; color:#fff; letter-spacing:.02em; }
+#za-panic-topbar .sc-nav { display:flex; gap:0; margin-left:12px; }
+#za-panic-topbar .sc-nav a { color:rgba(255,255,255,.82); font-size:.78rem; padding:6px 14px; text-decoration:none; border-radius:4px; transition:background .12s; }
+#za-panic-topbar .sc-nav a:hover { background:rgba(255,255,255,.14); }
+#za-panic-topbar .sc-nav a.active { background:rgba(255,255,255,.2); color:#fff; font-weight:600; }
+#za-panic-topbar .sc-right { margin-left:auto; display:flex; align-items:center; gap:10px; }
+#za-panic-topbar .sc-avatar { width:32px; height:32px; border-radius:50%; background:#1a5a8a; display:flex; align-items:center; justify-content:center; color:#fff; font-size:.75rem; font-weight:700; cursor:pointer; }
+#za-panic-body { display:flex; flex:1; overflow:hidden; }
+#za-panic-sidebar { width:210px; background:#fff; border-right:1px solid #e0e0e0; display:flex; flex-direction:column; padding:14px 0; flex-shrink:0; overflow-y:auto; }
+.sc-side-section { padding:6px 18px 2px; font-size:.6rem; letter-spacing:.1em; color:#999; text-transform:uppercase; margin-top:8px; }
+.sc-side-link { display:flex; align-items:center; gap:10px; padding:9px 20px; font-size:.8rem; color:#444; cursor:pointer; transition:background .1s; text-decoration:none; border-left:3px solid transparent; }
+.sc-side-link:hover { background:#f0f4f8; }
+.sc-side-link.active { border-left-color:#0770B5; background:#e8f2fb; color:#0770B5; font-weight:600; }
+.sc-side-dot { width:8px; height:8px; border-radius:50%; background:#0770B5; flex-shrink:0; }
+.sc-side-dot.green { background:#27ae60; }
+.sc-side-dot.orange { background:#e67e22; }
+#za-panic-main { flex:1; overflow-y:auto; padding:28px 36px; }
+.sc-course-header { font-size:1.35rem; font-weight:700; color:#0770B5; margin-bottom:4px; }
+.sc-course-sub { font-size:.78rem; color:#888; margin-bottom:22px; }
+.sc-section-title { font-size:.68rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:#555; border-bottom:1px solid #e8e8e8; padding-bottom:6px; margin:22px 0 14px; }
+.sc-item { display:flex; align-items:center; gap:14px; padding:12px 14px; background:#fff; border:1px solid #ececec; border-radius:6px; margin-bottom:9px; cursor:pointer; transition:box-shadow .12s; }
+.sc-item:hover { box-shadow:0 2px 8px rgba(0,0,0,.08); }
+.sc-item-icon { width:36px; height:36px; border-radius:6px; background:#e8f2fb; display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0; }
+.sc-item-title { font-size:.83rem; font-weight:600; color:#222; }
+.sc-item-meta  { font-size:.7rem; color:#999; margin-top:2px; }
+.sc-item-badge { margin-left:auto; font-size:.65rem; padding:3px 9px; border-radius:12px; font-weight:600; flex-shrink:0; }
+.sc-badge-due  { background:#fdecea; color:#c0392b; }
+.sc-badge-done { background:#e8f8ef; color:#27ae60; }
+.sc-badge-upcoming { background:#fef9e7; color:#d68910; }
+.sc-announcement { background:#fff; border:1px solid #ececec; border-radius:6px; padding:16px 18px; margin-bottom:10px; }
+.sc-ann-who { font-size:.7rem; font-weight:700; color:#0770B5; }
+.sc-ann-when { font-size:.65rem; color:#aaa; margin-left:8px; }
+.sc-ann-text { font-size:.8rem; color:#444; margin-top:5px; line-height:1.6; }
+#za-panic-hint { position:fixed; bottom:10px; right:14px; font-size:.58rem; color:rgba(0,0,0,.18); letter-spacing:.06em; pointer-events:none; z-index:100000; }
+
+/* ── STEALTH SETTINGS ── */
+.za-stealth-header { font-size:.52rem; letter-spacing:.35em; color:#cc2200; text-transform:uppercase; margin:4px 0 10px; display:flex; align-items:center; gap:8px; }
+.za-stealth-header::before, .za-stealth-header::after { content:''; flex:1; height:1px; background:#1a0800; }
+.za-theme-row { display:flex; gap:6px; flex-wrap:wrap; }
+.za-theme-btn { flex:1; min-width:80px; background:transparent; border:1px solid #282828; color:#555; font-family:'Courier New',monospace; font-size:.6rem; letter-spacing:.12em; padding:8px 10px; cursor:pointer; transition:all .14s; text-transform:uppercase; text-align:center; }
+.za-theme-btn:hover { border-color:#888; color:#aaa; }
+.za-theme-btn.active { border-color:#cc2200; color:#cc2200; background:rgba(204,34,0,.07); }
+.za-theme-btn.schoology.active { border-color:#0770B5; color:#0770B5; background:rgba(7,112,181,.08); }
+.za-stealth-action-row { display:flex; gap:6px; margin-top:4px; }
+.za-stealth-btn { flex:1; background:transparent; border:1px solid #1a1a1a; color:#444; font-family:'Courier New',monospace; font-size:.6rem; letter-spacing:.12em; padding:9px 6px; cursor:pointer; transition:all .14s; text-transform:uppercase; text-align:center; display:flex; align-items:center; justify-content:center; gap:5px; }
+.za-stealth-btn:hover { border-color:#cc2200; color:#cc2200; }
+.za-stealth-btn.active { border-color:#22cc44; color:#22cc44; background:rgba(34,204,68,.07); }
+.za-stealth-note { font-size:.5rem; color:#282828; letter-spacing:.08em; margin-top:5px; line-height:1.6; }
+
+#za-ann-popup-overlay { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,.82); z-index:900; display:none; align-items:center; justify-content:center; }
+#za-ann-popup-overlay.open { display:flex; }
+#za-ann-popup-card { background:#141414; border:1px solid #2a2a2a; border-radius:10px; width:min(520px,90vw); max-height:80vh; display:flex; flex-direction:column; box-shadow:0 8px 48px rgba(0,0,0,.7); overflow:hidden; }
+#za-ann-popup-header { display:flex; align-items:center; justify-content:space-between; padding:16px 20px 12px; border-bottom:1px solid #222; }
+#za-ann-popup-headleft { display:flex; align-items:center; gap:10px; }
+#za-ann-popup-icon { font-size:1rem; color:#cc2200; }
+#za-ann-popup-title { font-size:.95rem; font-weight:900; color:#e0e0e0; letter-spacing:.1em; text-transform:uppercase; }
+#za-ann-popup-close { background:none; border:1px solid #2a2a2a; color:#555; cursor:pointer; font-family:'Courier New',monospace; font-size:.75rem; width:28px; height:28px; border-radius:4px; display:flex; align-items:center; justify-content:center; transition:all .1s; }
+#za-ann-popup-close:hover { border-color:#cc2200; color:#cc2200; }
+#za-ann-popup-body { padding:16px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; }
+.za-ann-popup-line { background:#1e1e1e; border-left:2px solid #cc2200; border-radius:0 6px 6px 0; padding:12px 14px; font-size:.82rem; color:#ccc; line-height:1.6; white-space:pre-wrap; word-break:break-word; }
+
+#za-hud { position:fixed; top:0; left:0; width:100%; pointer-events:none; z-index:50; padding:14px 18px; display:none; justify-content:space-between; align-items:flex-start; }
+#za-hud.visible { display:flex; }
+.za-hud-left, .za-hud-right { display:flex; flex-direction:column; gap:4px; }
+.za-hud-stat { font-size:.58rem; letter-spacing:.2em; text-transform:uppercase; color:#444; }
+.za-hud-val { font-size:.95rem; color:#ccc; }
+#za-hp-bar-wrap { width:150px; height:4px; background:#151515; border:1px solid #252525; }
+#za-hp-bar { height:100%; background:#22cc44; transition:width .15s,background .18s; }
+#za-wave-banner { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:60; pointer-events:none; opacity:0; transition:opacity .4s; text-align:center; }
+#za-wave-banner.show { opacity:1; }
+#za-wave-banner-text { font-size:clamp(1.5rem,4vw,2.4rem); color:#cc2200; letter-spacing:.3em; text-transform:uppercase; }
+#za-wave-banner-sub { font-size:.7rem; color:#555; letter-spacing:.3em; margin-top:4px; }
+#za-gameover { background:rgba(0,0,0,.97); z-index:200; gap:12px; }
+#za-gameover-title { font-size:clamp(2rem,6vw,4rem); color:#cc2200; letter-spacing:.3em; text-transform:uppercase; }
+#za-gameover-stats { color:#444; font-size:.8rem; letter-spacing:.15em; margin:16px 0; text-align:center; line-height:2.2; }
+#za-game-canvas { position:fixed; top:0; left:0; display:none; }
+#za-game-canvas.active { display:block; }
+#za-instruct { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); font-size:.55rem; color:#252525; letter-spacing:.15em; text-align:center; z-index:55; pointer-events:none; display:none; }
+#za-instruct.visible { display:block; }
+#za-pause { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,.78); z-index:150; display:none; flex-direction:column; align-items:center; justify-content:center; gap:14px; }
+#za-pause.active { display:flex; }
+#za-pause-title { font-size:2rem; color:#cc2200; letter-spacing:.4em; text-transform:uppercase; margin-bottom:8px; }
+#za-ammo { position:fixed; bottom:16px; right:20px; z-index:55; display:none; font-size:.6rem; color:#333; letter-spacing:.15em; pointer-events:none; text-align:right; }
+#za-ammo.visible { display:block; }
+#za-ammo-val { font-size:1.1rem; color:#bbb; }
+#za-weapon-hud { position:fixed; bottom:16px; left:20px; z-index:55; display:none; gap:6px; }
+#za-weapon-hud.visible { display:flex; }
+.za-wpn-slot { width:54px; height:44px; border:1px solid #222; background:#0a0a0a; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+.za-wpn-slot.active { border-color:#cc2200; background:#1a0800; }
+.za-wpn-slot-key { font-size:.48rem; color:#333; letter-spacing:.1em; }
+.za-wpn-slot.active .za-wpn-slot-key { color:#cc4400; }
+.za-wpn-slot-name { font-size:.5rem; color:#555; letter-spacing:.08em; text-transform:uppercase; }
+.za-wpn-slot.active .za-wpn-slot-name { color:#cc8844; }
+#za-ability-hud { position:fixed; bottom:64px; left:20px; z-index:55; display:none; flex-direction:column; gap:4px; }
+#za-ability-hud.visible { display:flex; }
+#za-ability-bar-wrap { width:100px; height:4px; background:#151515; border:1px solid #252525; }
+#za-ability-bar { height:100%; background:#cc6600; transition:width .15s; }
+#za-combo { position:fixed; top:50%; right:20px; z-index:55; pointer-events:none; display:none; flex-direction:column; align-items:flex-end; }
+#za-combo.visible { display:flex; }
+#za-combo-val { font-size:1.5rem; color:#ffcc00; letter-spacing:.2em; text-shadow:0 0 18px rgba(255,200,0,.5); }
+#za-combo-label { font-size:.5rem; color:#665500; letter-spacing:.2em; }
+#za-combo-timer-bar { width:60px; height:2px; background:#332200; margin-top:3px; }
+#za-combo-timer-fill { height:100%; background:#ffcc00; }
+#za-fps { position:fixed; top:16px; left:50%; transform:translateX(-50%); font-size:.55rem; color:#2a2a2a; letter-spacing:.15em; z-index:55; pointer-events:none; }
+#za-grenade-count { font-size:.9rem; color:#aaa; }
+#za-hs-list { display:flex; flex-direction:column; gap:6px; margin:8px 0; }
+.za-hs-row { display:flex; justify-content:space-between; font-size:.7rem; color:#555; letter-spacing:.12em; }
+.za-hs-row.gold { color:#cc8844; }
+#za-dmg-overlay { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(204,0,0,0); z-index:55; pointer-events:none; transition:background .08s; }
+.credits-section { margin:14px 0; }
+.credits-role { font-size:.58rem; color:#551111; letter-spacing:.4em; text-transform:uppercase; margin-bottom:6px; }
+.credits-name { font-size:1.05rem; color:#cc4422; letter-spacing:.15em; }
+.credits-divider { border:none; border-top:1px solid #1a0800; margin:10px 0; }
+</style>
+</head>
+<body>
+
+<!-- ── LOGIN ── -->
+<div id="za-login-screen">
+  <div class="za-login-box">
+    <div class="za-login-title">Zombie Attack</div>
+    <div class="za-login-sub">v2.3 — Enhanced Edition</div>
+    <div class="za-gmail-form">
+      <div class="za-gmail-step active" id="za-step-email">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;">
+          <svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path class="g-blue" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path class="g-green" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path class="g-yellow" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
+            <path class="g-red" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+          </svg>
+          <span style="font-family:'Google Sans',Arial,sans-serif;font-size:.82rem;color:#9aa0a6;">Sign in with Google</span>
+        </div>
+        <div class="za-gmail-heading">Enter your Gmail</div>
+        <div class="za-gmail-subheading">Use your Google Account to sign in</div>
+        <div class="za-gmail-input-wrap">
+          <input class="za-gmail-input" id="za-gmail-email" type="email" placeholder=" " autocomplete="email" onkeydown="if(event.key==='Enter')zaGmailNext()">
+          <label class="za-gmail-input-label" for="za-gmail-email">Gmail address</label>
+        </div>
+        <div class="za-gmail-err" id="za-email-err">Enter a valid Gmail address.</div>
+        <div class="za-gmail-hint">Enter the Gmail address linked to your Google account.</div>
+        <div class="za-gmail-row">
+          <button class="za-guest-btn" style="width:auto;padding:10px 16px;" onclick="zaLoginGuest()">Play as Guest</button>
+          <button class="za-gmail-next-btn" onclick="zaGmailNext()">Next</button>
+        </div>
+      </div>
+      <div class="za-gmail-step" id="za-step-name">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:20px;">
+          <div id="za-step2-avatar" style="width:32px;height:32px;border-radius:50%;background:#cc2200;display:flex;align-items:center;justify-content:center;font-family:Arial,sans-serif;font-size:.9rem;font-weight:700;color:#fff;flex-shrink:0;"></div>
+          <div>
+            <div id="za-step2-email" style="font-family:Arial,sans-serif;font-size:.82rem;color:#e8eaed;"></div>
+            <div style="font-family:Arial,sans-serif;font-size:.7rem;color:#9aa0a6;">Google Account</div>
+          </div>
+        </div>
+        <div class="za-gmail-heading">Confirm your name</div>
+        <div class="za-gmail-subheading">This is how you'll appear in the game</div>
+        <div class="za-gmail-input-wrap">
+          <input class="za-gmail-input" id="za-gmail-name" type="text" placeholder=" " autocomplete="name" onkeydown="if(event.key==='Enter')zaGmailSignIn()">
+          <label class="za-gmail-input-label" for="za-gmail-name">Display name</label>
+        </div>
+        <div class="za-gmail-err" id="za-name-err">Please enter your name.</div>
+        <div class="za-gmail-row">
+          <button class="za-gmail-back-btn" onclick="zaGmailBack()">Back</button>
+          <button class="za-gmail-next-btn" onclick="zaGmailSignIn()">Sign in</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── USER BADGE ── -->
+<div id="za-user-badge">
+  <div id="za-user-avatar">?</div>
+  <div>
+    <div id="za-user-name">Guest</div>
+    <div id="za-user-email"></div>
+  </div>
+  <button id="za-signout-btn" onclick="zaSignOut()">Sign Out</button>
+</div>
+
+<canvas id="za-bg-canvas"></canvas>
+<input type="file" id="za-bg-file-input" accept="image/*">
+
+<div id="za-announcer-box">
+  <span id="za-announcer-title-label">Zombie Attack</span>
+  <span id="za-announcer-sep">|</span>
+  <div id="za-announcer-text"></div>
+</div>
+
+<button id="za-dev-toggle-btn" onclick="zaToggleDevPanel()">DEV</button>
+
+<div id="za-dev-panel">
+  <div id="za-dev-panel-header">
+    <h3>Dev Console — v2.3</h3>
+    <div class="dev-live-dot"></div>
+  </div>
+  <div id="za-dev-tabs">
+    <button class="za-dev-tab active" data-pane="messages" onclick="zaDevTab(this)">Messages</button>
+    <button class="za-dev-tab" data-pane="compose" onclick="zaDevTab(this)">Compose</button>
+    <button class="za-dev-tab" data-pane="popup" onclick="zaDevTab(this)">Popup</button>
+    <button class="za-dev-tab" data-pane="bans" onclick="zaDevTab(this)">Bans</button>
+    <button class="za-dev-tab" data-pane="controls" onclick="zaDevTab(this)">Controls</button>
+  </div>
+  <div class="za-dev-tab-pane active" id="za-devp-messages">
+    <div id="za-dev-msg-list"></div>
+    <div class="za-dev-count" id="za-dev-count">0 messages</div>
+    <div class="za-dev-row-btns">
+      <button class="za-dev-btn dim" onclick="zaDevClearAll()">Clear All</button>
+      <button class="za-dev-btn" onclick="zaDevGoTab('compose')">+ New Message</button>
+    </div>
+  </div>
+  <div class="za-dev-tab-pane" id="za-devp-compose">
+    <div class="za-dev-label">Message Text</div>
+    <textarea id="za-dev-compose-area" placeholder="Type your announcement here..."></textarea>
+    <div class="za-dev-hint">Enter = add &nbsp;|&nbsp; Shift+Enter = new line</div>
+    <div class="za-dev-row-btns">
+      <button class="za-dev-btn dim" onclick="zaDevClearCompose()">Clear</button>
+      <button class="za-dev-btn ok" onclick="zaDevAddMessage()">Add Message</button>
+    </div>
+  </div>
+  <div class="za-dev-tab-pane" id="za-devp-popup">
+    <div class="za-dev-label">Popup Title (optional)</div>
+    <input id="za-popup-title-input" type="text" placeholder="Announcement"
+      style="width:100%;background:#0a0a0a;border:1px solid #202020;color:#ccc;font-family:'Courier New',monospace;font-size:.78rem;padding:7px 10px;outline:none;">
+    <div class="za-dev-label" style="margin-top:4px;">Message</div>
+    <textarea id="za-popup-msg-area" placeholder="Type your full-screen announcement here..."
+      style="width:100%;background:#0a0a0a;border:1px solid #202020;color:#ccc;font-family:'Courier New',monospace;font-size:.78rem;padding:9px 10px;outline:none;resize:none;height:80px;line-height:1.55;"></textarea>
+    <div class="za-dev-hint">Launches a full-screen overlay all players must close.</div>
+    <div class="za-dev-row-btns">
+      <button class="za-dev-btn dim" onclick="document.getElementById('za-popup-msg-area').value='';document.getElementById('za-popup-title-input').value='';">Clear</button>
+      <button class="za-dev-btn ok" onclick="zaDevLaunchPopup()">Launch Popup</button>
+    </div>
+  </div>
+  <div class="za-dev-tab-pane" id="za-devp-bans">
+    <div class="za-dev-label">Ban a Player</div>
+    <div style="display:flex;gap:6px;">
+      <input id="za-ban-input" type="text" placeholder="Player name...">
+      <button class="za-dev-btn warn" style="flex:0;padding:7px 12px;white-space:nowrap;" onclick="zaDevBanPlayer()">Ban</button>
+    </div>
+    <div class="za-dev-label" style="margin-top:2px;">Ban List</div>
+    <div id="za-ban-list"></div>
+    <div class="za-dev-count" id="za-ban-count">0 bans</div>
+    <div class="za-dev-row-btns">
+      <button class="za-dev-btn dim" onclick="zaDevClearBans()">Clear All Bans</button>
+    </div>
+  </div>
+  <div class="za-dev-tab-pane" id="za-devp-controls">
+    <div class="za-dev-ctrl-row">
+      <span class="za-dev-ctrl-label">Cycle Speed</span>
+      <div class="za-dev-ctrl-right">
+        <button class="za-dev-num-btn" onclick="zaDevSpeedChange(-1)">-</button>
+        <span class="za-dev-ctrl-val" id="za-dev-speed-val">5s</span>
+        <button class="za-dev-num-btn" onclick="zaDevSpeedChange(1)">+</button>
+      </div>
+    </div>
+    <div class="za-dev-ctrl-row">
+      <span class="za-dev-ctrl-label">Auto-Cycle</span>
+      <div class="za-dev-mini-tog on" id="za-dev-tog-cycle" onclick="zaDevToggleCycle(this)"></div>
+    </div>
+    <div class="za-dev-ctrl-row" style="border:none;">
+      <span class="za-dev-stat">Now showing</span>
+      <span class="za-dev-stat" id="za-dev-idx-display">— / —</span>
+    </div>
+    <div class="za-dev-nav-row">
+      <button class="za-dev-nav-btn" onclick="zaDevNav(-1)">Prev</button>
+      <button class="za-dev-nav-btn" onclick="zaDevNav(1)">Next</button>
+    </div>
+    <button class="za-dev-btn ok" style="margin-top:2px;" onclick="zaDevShowNow()">Show Current Now</button>
+  </div>
+</div>
+
+<div id="za-ann-popup-overlay">
+  <div id="za-ann-popup-card">
+    <div id="za-ann-popup-header">
+      <div id="za-ann-popup-headleft">
+        <span id="za-ann-popup-icon">[!]</span>
+        <span id="za-ann-popup-title">Announcement</span>
+      </div>
+      <button id="za-ann-popup-close" onclick="zaCloseAnnPopup()">X</button>
+    </div>
+    <div id="za-ann-popup-body"></div>
+  </div>
+</div>
+
+<!-- ── MAIN MENU ── -->
+<div id="za-main-menu" class="za-screen">
+  <div class="za-menu-content">
+    <div class="za-title">Zombie Attack</div>
+    <div class="za-subtitle">v2.3 — Enhanced Edition</div>
+    <div class="za-char-select">
+      <button class="za-char-arr" id="za-ch-prev">&lt;</button>
+      <div class="za-char-info">
+        <canvas id="za-char-canvas" width="72" height="72"></canvas>
+        <div id="za-char-name">Soldier</div>
+        <div id="za-char-stat">Balanced</div>
+        <div id="za-char-ability"></div>
+      </div>
+      <button class="za-char-arr" id="za-ch-next">&gt;</button>
+    </div>
+    <button class="za-btn" id="za-play-btn"><span>Play</span></button>
+    <button class="za-btn" id="za-music-btn"><span>Music</span></button>
+    <button class="za-btn" id="za-settings-btn"><span>Settings</span></button>
+    <button class="za-btn" id="za-hs-btn"><span>High Scores</span></button>
+    <button class="za-btn" id="za-credits-btn"><span>Credits</span></button>
+  </div>
+</div>
+
+<!-- ── SETTINGS PANEL ── -->
+<div id="za-settings-panel" class="za-panel">
+  <div class="za-panel-box">
+    <div class="za-panel-title">Settings</div>
+    <div class="za-setting-row">
+      <span class="za-setting-label">Game Volume</span>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <input type="range" id="za-vol" min="0" max="100" value="60">
+        <span id="za-vol-label" style="font-size:.6rem;color:#cc2200;min-width:36px;">60%</span>
+      </div>
+    </div>
+    <div class="za-setting-row">
+      <span class="za-setting-label">Difficulty</span>
+      <button class="za-bg-btn" id="za-diff-btn" style="width:auto;padding:7px 18px;"><span id="za-diff-label">Normal</span></button>
+    </div>
+    <hr class="za-setting-divider">
+    <div class="za-setting-row">
+      <span class="za-setting-label">Screen Shake</span>
+      <div class="za-toggle on" id="za-tog-shake"></div>
+    </div>
+    <div class="za-setting-row">
+      <span class="za-setting-label">Blood FX</span>
+      <div class="za-toggle on" id="za-tog-blood"></div>
+    </div>
+    <div class="za-setting-row">
+      <span class="za-setting-label">Show FPS</span>
+      <div class="za-toggle" id="za-tog-fps"></div>
+    </div>
+    <div class="za-setting-row">
+      <span class="za-setting-label">Aim Assist</span>
+      <div class="za-toggle" id="za-tog-aim"></div>
+    </div>
+    <hr class="za-setting-divider">
+    <div class="za-setting-row" style="align-items:flex-start;flex-direction:column;gap:6px;">
+      <span class="za-setting-label">Background</span>
+      <div class="za-bg-preview">
+        <img id="za-bg-preview-img" alt="">
+        <span id="za-bg-preview-label">Default Animated</span>
+      </div>
+      <div class="za-bg-btn-row">
+        <button class="za-bg-btn" onclick="document.getElementById('za-bg-file-input').click()">Upload Image</button>
+        <button class="za-bg-btn" id="za-bg-reset-btn" onclick="zaBgReset()">Reset Default</button>
+      </div>
+    </div>
+    <hr class="za-setting-divider">
+    <div id="za-pfp-section">
+      <span class="za-setting-label" style="display:block;margin-bottom:8px;">Profile Picture</span>
+      <div class="za-pfp-preview-row">
+        <div class="za-pfp-circle" id="za-pfp-circle" onclick="document.getElementById('za-pfp-file').click()" title="Click to change photo">
+          <img id="za-pfp-img" alt="pfp">
+          <span class="za-pfp-initials" id="za-pfp-initials">?</span>
+        </div>
+        <div class="za-pfp-actions">
+          <button class="za-bg-btn" onclick="document.getElementById('za-pfp-file').click()">Upload Photo</button>
+          <button class="za-bg-btn" id="za-pfp-remove-btn" onclick="zaRemovePfp()" style="display:none;">Remove Photo</button>
+        </div>
+      </div>
+      <input type="file" id="za-pfp-file" accept="image/*" style="display:none;">
+      <div style="font-size:.52rem;color:#2a2a2a;letter-spacing:.1em;margin-top:3px;">Shown on your player badge. Signed-in accounts only.</div>
+    </div>
+    <hr class="za-setting-divider">
+    <div class="za-stealth-header">Stealth &amp; Custom</div>
+    <div class="za-setting-row" style="flex-direction:column;align-items:flex-start;gap:8px;">
+      <span class="za-setting-label">Tab Theme</span>
+      <div class="za-theme-row">
+        <button class="za-theme-btn active" id="za-theme-none" onclick="zaSetTabTheme('none')">None</button>
+        <button class="za-theme-btn schoology" id="za-theme-schoology" onclick="zaSetTabTheme('schoology')">Schoology PFP</button>
+      </div>
+      <div class="za-stealth-note" id="za-theme-note">Default — shows Zombie Attack branding.</div>
+    </div>
+    <div class="za-setting-row" style="flex-direction:column;align-items:flex-start;gap:8px;margin-top:4px;">
+      <span class="za-setting-label">Stealth Actions</span>
+      <div class="za-stealth-action-row">
+        <button class="za-stealth-btn" onclick="zaOpenAboutBlank()"><span>&#9632;</span> About:Blank</button>
+        <button class="za-stealth-btn" id="za-tog-close-protect" onclick="zaToggleCloseProtect(this)">
+          <span id="za-close-protect-icon">&#9673;</span> Close Protect
+        </button>
+      </div>
+      <div class="za-stealth-note">About:Blank opens this site in a hidden tab. Close Protect blocks extensions from force-closing your tab.</div>
+    </div>
+    <div class="za-setting-row" style="flex-direction:column;align-items:flex-start;gap:8px;margin-top:4px;">
+      <span class="za-setting-label">Panic Key</span>
+      <div class="za-stealth-action-row">
+        <button class="za-stealth-btn" onclick="zaPanic();el('za-settings-panel').classList.remove('open');" style="border-color:#cc2200;color:#cc2200;">
+          <span>&#9888;</span> Activate Panic Now
+        </button>
+      </div>
+      <div class="za-stealth-note">Instantly covers the screen with a fake Schoology page. Press <strong style="color:#555;">` (backtick)</strong> anytime to toggle.</div>
+    </div>
+    <div style="text-align:center;margin-top:24px;"><button class="za-btn" id="za-settings-back"><span>Back</span></button></div>
+  </div>
+</div>
+
+<!-- ── PANIC OVERLAY ── -->
+<div id="za-panic-overlay">
+  <div id="za-panic-topbar">
+    <div class="sc-logo">Schoology</div>
+    <nav class="sc-nav">
+      <a href="#" class="active">Courses</a>
+      <a href="#">Groups</a>
+      <a href="#">Resources</a>
+      <a href="#">Messages</a>
+    </nav>
+    <div class="sc-right">
+      <div class="sc-avatar">A</div>
+    </div>
+  </div>
+  <div id="za-panic-body">
+    <div id="za-panic-sidebar">
+      <div class="sc-side-section">My Courses</div>
+      <a class="sc-side-link active"><span class="sc-side-dot"></span> AP English Lit</a>
+      <a class="sc-side-link"><span class="sc-side-dot green"></span> Algebra 2 H</a>
+      <a class="sc-side-link"><span class="sc-side-dot orange"></span> World History</a>
+      <a class="sc-side-link"><span class="sc-side-dot"></span> Biology CP</a>
+      <a class="sc-side-link"><span class="sc-side-dot green"></span> Spanish 3</a>
+      <div class="sc-side-section" style="margin-top:18px;">Recent</div>
+      <a class="sc-side-link" style="font-size:.75rem;color:#888;">&#128337; AP English Lit</a>
+      <a class="sc-side-link" style="font-size:.75rem;color:#888;">&#128337; Algebra 2 H</a>
+    </div>
+    <div id="za-panic-main">
+      <div class="sc-course-header">AP English Literature &amp; Composition</div>
+      <div class="sc-course-sub">Period 3 &nbsp;&bull;&nbsp; Ms. Rivera &nbsp;&bull;&nbsp; Room 214</div>
+      <div class="sc-section-title">Upcoming &amp; Overdue</div>
+      <div class="sc-item"><div class="sc-item-icon">&#128221;</div><div><div class="sc-item-title">Literary Analysis Essay — The Great Gatsby</div><div class="sc-item-meta">Assignment &nbsp;&bull;&nbsp; Due May 12, 2026 at 11:59 PM</div></div><span class="sc-item-badge sc-badge-due">Due Soon</span></div>
+      <div class="sc-item"><div class="sc-item-icon">&#128214;</div><div><div class="sc-item-title">Reading: Chapters 18–22 &mdash; Crime &amp; Punishment</div><div class="sc-item-meta">Assignment &nbsp;&bull;&nbsp; Due May 14, 2026</div></div><span class="sc-item-badge sc-badge-upcoming">Upcoming</span></div>
+      <div class="sc-item"><div class="sc-item-icon">&#9997;</div><div><div class="sc-item-title">Quiz: Poetic Devices Review</div><div class="sc-item-meta">Test / Quiz &nbsp;&bull;&nbsp; Due May 10, 2026</div></div><span class="sc-item-badge sc-badge-done">Submitted</span></div>
+      <div class="sc-section-title">Announcements</div>
+      <div class="sc-announcement"><span class="sc-ann-who">Ms. Rivera</span><span class="sc-ann-when">May 9, 2026 at 3:41 PM</span><div class="sc-ann-text">Reminder: your literary analysis rough draft is due this Tuesday before midnight. Please submit via Schoology — no email submissions accepted. Cite at least three textual sources using MLA format.</div></div>
+      <div class="sc-announcement"><span class="sc-ann-who">Ms. Rivera</span><span class="sc-ann-when">May 7, 2026 at 8:15 AM</span><div class="sc-ann-text">Great work on the poetry analysis presentations last week! Grades will be posted by Friday. We'll begin Crime &amp; Punishment discussions on Monday — make sure you've finished Chapter 17.</div></div>
+    </div>
+  </div>
+  <div id="za-panic-hint">Press ` to return</div>
+</div>
+
+<!-- ── HIGH SCORES ── -->
+<div id="za-hs-panel" class="za-panel">
+  <div class="za-panel-box" style="text-align:center;">
+    <div class="za-panel-title">High Scores</div>
+    <div id="za-hs-list"></div>
+    <div style="text-align:center;margin-top:24px;"><button class="za-btn" id="za-hs-back"><span>Back</span></button></div>
+  </div>
+</div>
+
+<!-- ── CREDITS ── -->
+<div id="za-credits-panel" class="za-panel">
+  <div style="width:min(500px,88vw);text-align:center;">
+    <div style="font-size:2rem;font-weight:900;letter-spacing:.4em;color:#cc2200;text-transform:uppercase;margin-bottom:36px;">Credits</div>
+    <div class="credits-section"><div class="credits-role">Owner</div><div class="credits-name">Angel Oliveros (:</div></div>
+    <hr class="credits-divider">
+    <div class="credits-section"><div class="credits-role">Manager</div><div class="credits-name">King Sloth</div></div>
+    <hr class="credits-divider">
+    <div class="credits-section"><div class="credits-role">Special Thanks</div><div class="credits-name" style="font-size:.9rem;color:#777;">Math-Gn-dev</div></div>
+    <hr class="credits-divider">
+    <div style="font-size:.58rem;color:#551100;letter-spacing:.25em;margin:20px 0 28px;">Zombie Attack &copy; 2025 &mdash; All Rights Reserved</div>
+    <button class="za-btn" id="za-credits-back" style="width:100%;"><span>Back</span></button>
+  </div>
+</div>
+
+<!-- ── MUSIC — Provider chooser + iframe ── -->
+<div id="za-music-panel" class="za-panel">
+  <div class="za-panel-box">
+    <div class="za-trax-header">
+      <span class="za-trax-label">Music</span>
+      <div class="za-music-provider-row">
+        <button class="za-music-prov-btn active" id="za-prov-traxmojo" onclick="zaSetMusicProvider('traxmojo')">TraxMojo</button>
+      </div>
+      <button class="za-trax-back" id="za-music-back">Back</button>
+    </div>
+  </div>
+</div>
+<div id="za-trax-wrap">
+  <iframe id="za-trax-frame" src="https://traxmojo.com/browse/m_track"
+    allow="autoplay; fullscreen; storage-access"
+    sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-storage-access-by-user-activation"
+    title="Music Player">
+  </iframe>
+</div>
+
+<!-- ── GAME ── -->
+<canvas id="za-game-canvas"></canvas>
+<div id="za-hud">
+  <div class="za-hud-left">
+    <div class="za-hud-stat">Health</div>
+    <div id="za-hp-bar-wrap"><div id="za-hp-bar"></div></div>
+    <div class="za-hud-val" id="za-hud-hp">100</div>
+    <div class="za-hud-stat" style="margin-top:8px;">Score</div>
+    <div class="za-hud-val" id="za-hud-score">0</div>
+  </div>
+  <div class="za-hud-right" style="align-items:flex-end;">
+    <div class="za-hud-stat">Wave</div>
+    <div class="za-hud-val" id="za-hud-wave">1</div>
+    <div class="za-hud-stat" style="margin-top:8px;">Kills</div>
+    <div class="za-hud-val" id="za-hud-kills">0</div>
+  </div>
+</div>
+<div id="za-fps"></div>
+<div id="za-weapon-hud">
+  <div class="za-wpn-slot active" id="za-wslot-0"><div class="za-wpn-slot-key">1</div><div class="za-wpn-slot-name">Pistol</div></div>
+  <div class="za-wpn-slot" id="za-wslot-1"><div class="za-wpn-slot-key">2</div><div class="za-wpn-slot-name">Shotgun</div></div>
+  <div class="za-wpn-slot" id="za-wslot-2"><div class="za-wpn-slot-key">3</div><div class="za-wpn-slot-name">SMG</div></div>
+  <div class="za-wpn-slot" id="za-wslot-3"><div class="za-wpn-slot-key">4</div><div class="za-wpn-slot-name">Sniper</div></div>
+</div>
+<div id="za-ability-hud">
+  <div id="za-ability-label" style="font-size:.5rem;color:#444;letter-spacing:.12em;">Q — ABILITY</div>
+  <div id="za-ability-bar-wrap"><div id="za-ability-bar" style="width:100%"></div></div>
+</div>
+<div id="za-ammo">
+  <div style="font-size:.52rem;color:#2a2a2a;letter-spacing:.2em;">AMMO &nbsp; GRENADES</div>
+  <div style="display:flex;gap:14px;align-items:baseline;">
+    <div id="za-ammo-val">&#8734;</div>
+    <div style="color:#555;font-size:.7rem;">|</div>
+    <div id="za-grenade-count">3</div>
+  </div>
+</div>
+<div id="za-combo">
+  <div id="za-combo-val">x1</div>
+  <div id="za-combo-label">COMBO</div>
+  <div id="za-combo-timer-bar"><div id="za-combo-timer-fill" style="width:100%"></div></div>
+</div>
+<div id="za-wave-banner">
+  <div id="za-wave-banner-text">Wave 1</div>
+  <div id="za-wave-banner-sub">GET READY</div>
+</div>
+<div id="za-instruct">WASD — Move &nbsp;|&nbsp; LMB — Shoot &nbsp;|&nbsp; RMB — Grenade &nbsp;|&nbsp; Q — Ability &nbsp;|&nbsp; 1-4 — Weapons &nbsp;|&nbsp; ESC — Pause</div>
+<div id="za-pause">
+  <div id="za-pause-title">Paused</div>
+  <button class="za-btn green" id="za-resume-btn"><span>Resume</span></button>
+  <button class="za-btn" id="za-quit-btn"><span>Main Menu</span></button>
+</div>
+<div id="za-gameover" class="za-screen">
+  <div id="za-gameover-title">YOU DIED</div>
+  <div id="za-gameover-stats"></div>
+  <button class="za-btn green" id="za-again-btn" style="pointer-events:all;"><span>Play Again</span></button>
+  <button class="za-btn" id="za-menu-btn" style="pointer-events:all;"><span>Main Menu</span></button>
+</div>
+<div id="za-dmg-overlay"></div>
+
+<script>
+// ═══════════════════════════════════════════
+// ACCOUNT
+// ═══════════════════════════════════════════
+const ACCOUNT_KEY="za_account_v2";
+let currentUser=null;
+function loadAccount(){try{const s=localStorage.getItem(ACCOUNT_KEY);if(s)return JSON.parse(s);}catch{}return null;}
+function saveAccount(u){try{localStorage.setItem(ACCOUNT_KEY,JSON.stringify(u));}catch{}}
+function clearAccount(){try{localStorage.removeItem(ACCOUNT_KEY);}catch{}}
+
+// ═══════════════════════════════════════════
+// PROFILE PICTURE
+// ═══════════════════════════════════════════
+const PFP_KEY="za_pfp_v1";
+let pfpDataUrl=null;
+function pfpLoad(){try{const s=localStorage.getItem(PFP_KEY);if(s){pfpDataUrl=s;return s;}}catch{}return null;}
+function pfpApplyToSettings(url){const img=document.getElementById("za-pfp-img"),init=document.getElementById("za-pfp-initials"),rem=document.getElementById("za-pfp-remove-btn");if(url){img.src=url;img.style.display="block";init.style.display="none";if(rem)rem.style.display="block";}else{img.src="";img.style.display="none";init.style.display="block";if(rem)rem.style.display="none";}}
+function badgeUpdateAvatar(){const el2=document.getElementById("za-user-avatar");if(pfpDataUrl&&currentUser&&currentUser.type!=="guest"){el2.style.background="transparent";el2.innerHTML='<img src="'+pfpDataUrl+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;">';}else{el2.style.background="";el2.innerHTML=currentUser?(currentUser.name||"G")[0].toUpperCase():"?";}}
+function zaRemovePfp(){pfpDataUrl=null;try{localStorage.removeItem(PFP_KEY);}catch{}pfpApplyToSettings(null);badgeUpdateAvatar();}
+document.getElementById("za-pfp-file").addEventListener("change",function(){const file=this.files[0];if(!file)return;const reader=new FileReader();reader.onload=function(e){const d=e.target.result;try{localStorage.setItem(PFP_KEY,d);}catch{}pfpDataUrl=d;pfpApplyToSettings(d);badgeUpdateAvatar();};reader.readAsDataURL(file);this.value="";});
+
+// ═══════════════════════════════════════════
+// LOGIN / AUTH
+// ═══════════════════════════════════════════
+let _gmailEmail="";
+function zaGmailNext(){const emailEl=document.getElementById("za-gmail-email"),errEl=document.getElementById("za-email-err"),val=emailEl.value.trim();if(!val||!val.includes("@")){errEl.style.display="block";emailEl.focus();return;}errEl.style.display="none";_gmailEmail=val;const namePart=val.split("@")[0].replace(/[._-]/g," ").replace(/\b\w/g,c=>c.toUpperCase());document.getElementById("za-step2-email").textContent=val;document.getElementById("za-step2-avatar").textContent=namePart[0].toUpperCase();const nameEl=document.getElementById("za-gmail-name");nameEl.value=namePart;document.getElementById("za-step-email").classList.remove("active");document.getElementById("za-step-name").classList.add("active");setTimeout(()=>{nameEl.focus();nameEl.select();},80);}
+function zaGmailBack(){document.getElementById("za-step-name").classList.remove("active");document.getElementById("za-step-email").classList.add("active");document.getElementById("za-name-err").style.display="none";setTimeout(()=>document.getElementById("za-gmail-email").focus(),80);}
+function zaGmailSignIn(){const nameEl=document.getElementById("za-gmail-name"),errEl=document.getElementById("za-name-err"),name=nameEl.value.trim();if(!name){errEl.style.display="block";nameEl.focus();return;}errEl.style.display="none";const user={type:"google",name,email:_gmailEmail};currentUser=user;saveAccount(user);zaEnterGame(user);}
+function zaLoginGuest(){const user={type:"guest",name:"Guest",email:""};currentUser=user;saveAccount(user);zaEnterGame(user);}
+function zaSignOut(){clearAccount();currentUser=null;pfpDataUrl=null;_gmailEmail="";document.getElementById("za-user-badge").classList.remove("visible");document.getElementById("za-main-menu").classList.remove("active");document.getElementById("za-login-screen").classList.remove("hidden");document.getElementById("za-step-name").classList.remove("active");document.getElementById("za-step-email").classList.add("active");document.getElementById("za-gmail-email").value="";document.getElementById("za-gmail-name").value="";}
+function zaUpdateBadge(user){document.getElementById("za-user-name").textContent=user.name||"Guest";document.getElementById("za-user-email").textContent=user.email||(user.type==="guest"?"Playing as guest":"");badgeUpdateAvatar();document.getElementById("za-user-badge").classList.add("visible");}
+function zaEnterGame(user){document.getElementById("za-login-screen").classList.add("hidden");document.getElementById("za-main-menu").classList.add("active");pfpLoad();zaUpdateBadge(user);showMsg(0);startAnnCycle();drawCharPreview();setTimeout(()=>{showAnnPopup("Zombie Attack v2.3 — What\u2019s New",`Music tab — stream full songs from TraxMojo or PlaylistSound. Switch providers anytime with the toggle buttons.\n\nTab Themes — choose None or Schoology PFP to disguise your tab title and favicon.\n\nAbout:Blank — open the game in a hidden about:blank tab. No URL in history.\n\nClose Protection — blocks extensions from force-closing your tab.\n\nGoogle sign-in, Guest Mode, custom profile picture — all available.`);},800);}
+
+// ═══════════════════════════════════════════
+// STEALTH
+// ═══════════════════════════════════════════
+const STEALTH_FAVICONS={none:"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23cc2200'/><text x='16' y='23' font-size='20' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold'>Z</text></svg>",schoology:"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='4' fill='%230770B5'/><text x='16' y='24' font-size='22' text-anchor='middle' fill='white' font-family='Arial,sans-serif' font-weight='bold'>S</text></svg>"};
+const STEALTH_TITLES={none:"Zombie Attack v2.3",schoology:"Schoology"};
+const STEALTH_NOTES={none:"Default — shows Zombie Attack branding.",schoology:"Tab shows Schoology title and favicon — blends in at school."};
+let _currentTheme='none',_closeProtectOn=false,_closeProtectHandler=null;
+function zaSetTabTheme(theme){_currentTheme=theme;document.title=STEALTH_TITLES[theme]||STEALTH_TITLES.none;const fav=document.getElementById('za-favicon');if(fav)fav.href=STEALTH_FAVICONS[theme]||STEALTH_FAVICONS.none;document.querySelectorAll('.za-theme-btn').forEach(b=>b.classList.remove('active'));const btn=document.getElementById('za-theme-'+theme);if(btn)btn.classList.add('active');const note=document.getElementById('za-theme-note');if(note)note.textContent=STEALTH_NOTES[theme]||'';try{localStorage.setItem('za_tab_theme',theme);}catch{}}
+function zaOpenAboutBlank(){const w=window.open('about:blank','_blank');if(!w){alert('Pop-up blocked — allow pop-ups then try again.');return;}const html=document.documentElement.outerHTML;w.document.open();w.document.write(html);w.document.close();}
+function zaToggleCloseProtect(btn){_closeProtectOn=!_closeProtectOn;if(_closeProtectOn){_closeProtectHandler=function(e){e.preventDefault();e.returnValue='';return '';};window.addEventListener('beforeunload',_closeProtectHandler);btn.classList.add('active');document.getElementById('za-close-protect-icon').textContent='\u25CF';try{localStorage.setItem('za_close_protect','1');}catch{}}else{if(_closeProtectHandler)window.removeEventListener('beforeunload',_closeProtectHandler);_closeProtectHandler=null;btn.classList.remove('active');document.getElementById('za-close-protect-icon').textContent='\u25CB';try{localStorage.removeItem('za_close_protect');}catch{}}}
+function _loadStealthSettings(){try{const t=localStorage.getItem('za_tab_theme');if(t&&STEALTH_FAVICONS[t])zaSetTabTheme(t);if(localStorage.getItem('za_close_protect')==='1'){const protBtn=document.getElementById('za-tog-close-protect');if(protBtn)zaToggleCloseProtect(protBtn);}}catch{}}
+
+// ═══════════════════════════════════════════
+// SETTINGS open/close
+// ═══════════════════════════════════════════
+function zaOpenSettings(){const pfpSec=document.getElementById("za-pfp-section"),pfpInit=document.getElementById("za-pfp-initials");if(currentUser&&currentUser.type!=="guest"){pfpSec.style.display="block";pfpInit.textContent=(currentUser.name||"G")[0].toUpperCase();pfpApplyToSettings(pfpDataUrl);}else{pfpSec.style.display="none";}document.getElementById("za-settings-panel").classList.add("open");}
+
+// ═══════════════════════════════════════════
+// MUSIC — Provider System
+// ═══════════════════════════════════════════
+const MUSIC_PROVIDERS={
+  traxmojo:'https://traxmojo.com/browse/m_track'
+};
+let _musicProvider='traxmojo';
+
+function _loadMusicProvider(){try{const saved=localStorage.getItem('za_music_provider');if(saved&&MUSIC_PROVIDERS[saved])_musicProvider=saved;}catch{}}
+
+function zaSetMusicProvider(provider){
+  if(!MUSIC_PROVIDERS[provider])return;
+  _musicProvider=provider;
+  try{localStorage.setItem('za_music_provider',provider);}catch{}
+  document.getElementById('za-trax-frame').src=MUSIC_PROVIDERS[provider];
+  document.querySelectorAll('.za-music-prov-btn').forEach(b=>b.classList.remove('active'));
+  const btn=document.getElementById('za-prov-'+provider);
+  if(btn)btn.classList.add('active');
+}
+
+function _applyMusicProvider(){
+  const frame=document.getElementById('za-trax-frame');
+  const target=MUSIC_PROVIDERS[_musicProvider];
+  if(!frame.src||frame.src==='about:blank'||frame.src!==target)frame.src=target;
+  document.querySelectorAll('.za-music-prov-btn').forEach(b=>b.classList.remove('active'));
+  const btn=document.getElementById('za-prov-'+_musicProvider);
+  if(btn)btn.classList.add('active');
+}
+
+function escH(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+
+// ═══════════════════════════════════════════
+// CHARACTERS & WEAPONS
+// ═══════════════════════════════════════════
+const CHARACTERS=[
+  {name:"Soldier",   stat:"Balanced fighter",  abilityName:"Q — AIRSTRIKE",  abilityDesc:"Special: Airstrike bombs rain on cursor", body:"#22cc44",stroke:"#17a02a",gun:"#cccccc",accent:"#555555",speed:235,hp:100},
+  {name:"Ghost",     stat:"Fast & agile",       abilityName:"Q — PHASE DASH", abilityDesc:"Special: Phase Dash — blink to cursor + invincible", body:"#00ccee",stroke:"#009ab8",gun:"#aaaaaa",accent:"#006688",speed:295,hp:75},
+  {name:"Berserker", stat:"Tough & brutal",     abilityName:"Q — RAGE MODE",  abilityDesc:"Special: Rage — double damage + speed boost", body:"#ee4422",stroke:"#cc2200",gun:"#888888",accent:"#ff6633",speed:185,hp:145},
+];
+let charIdx=0;
+const WEAPONS=[
+  {name:"Pistol", dmg:28,  fireRate:0.12,  spread:0.03,  spd:730,  pellets:1, life:1.1, color:"#ffee88", piercing:false},
+  {name:"Shotgun",dmg:22,  fireRate:0.55,  spread:0.22,  spd:620,  pellets:6, life:0.6, color:"#ffaa44", piercing:false},
+  {name:"SMG",    dmg:14,  fireRate:0.055, spread:0.08,  spd:800,  pellets:1, life:0.9, color:"#88ddff", piercing:false},
+  {name:"Sniper", dmg:120, fireRate:0.9,   spread:0.002, spd:1800, pellets:1, life:0.6, color:"#ffffff",  piercing:true},
+];
+let currentWeapon=0;
+const settings={screenShake:true,bloodFX:true,showFPS:false,aimAssist:false,volume:0.6};
+const DIFFS=["Easy","Normal","Hard","Nightmare"];
+let diffIdx=1;
+const getDiffMult=()=>[0.55,1,1.55,2.6][diffIdx];
+
+// ═══════════════════════════════════════════
+// ANNOUNCER / DEV
+// ═══════════════════════════════════════════
+const DEFAULT_MSGS=[
+  "The F students are inventors!","The A students aren't inventors.",
+  "(760)683-4273 Goguardian Ceo home number.","(202)342-6085 Securlys ceo home number",
+  "Say It with me ochoa and klein No more blocking its pointless.","STOP THE TAB LIMIT NOW.",
+  "L amplify spammer.","The Computer free day is pointless.",
+  "Science = yapping","Science = pointless + boredom",
+  "Music tab — stream full songs from TraxMojo or PlaylistSound!",
+  "Log in for the full experience — guests can still use music.",
+];
+function loadMsgs(){try{const s=localStorage.getItem("za_msgs");if(s){const p=JSON.parse(s);if(Array.isArray(p)&&p.length)return p;}}catch{}return[...DEFAULT_MSGS];}
+function saveMsgs(){try{localStorage.setItem("za_msgs",JSON.stringify(msgs));}catch{}}
+let msgs=loadMsgs(),annIdx=0,annSpeed=5,annAuto=true,annTimer=null;
+function setAnnText(txt){const e=document.getElementById("za-announcer-text");e.style.opacity="0";setTimeout(()=>{e.textContent=txt;e.style.opacity="1";},300);}
+function showMsg(i){if(!msgs.length)return;annIdx=((i%msgs.length)+msgs.length)%msgs.length;setAnnText(msgs[annIdx]);updateDevIdx();renderMsgList();}
+function startAnnCycle(){if(annTimer)clearInterval(annTimer);if(!annAuto||!msgs.length)return;annTimer=setInterval(()=>showMsg(annIdx+1),annSpeed*1000);}
+function updateDevIdx(){const e=document.getElementById("za-dev-idx-display");if(e)e.textContent=msgs.length?(annIdx+1)+" / "+msgs.length:"— / —";}
+function renderMsgList(){const list=document.getElementById("za-dev-msg-list"),countEl=document.getElementById("za-dev-count");list.innerHTML="";if(!msgs.length){list.innerHTML='<div class="za-dev-empty">No messages — go to Compose</div>';}else{msgs.forEach((m,i)=>{const row=document.createElement("div");row.className="za-dev-msg-row"+(i===annIdx?" now-playing":"");row.innerHTML='<div class="za-msg-dot"></div><div class="za-msg-body">'+escH(m)+'</div><div class="za-msg-btns"><button class="za-msg-btn go" onclick="zaDevPlayMsg('+i+')">Play</button><button class="za-msg-btn" onclick="zaDevDeleteMsg('+i+')">Del</button></div>';list.appendChild(row);});}countEl.textContent=msgs.length+(msgs.length===1?" message":" messages");updateDevIdx();}
+const BAN_KEY="za_bans";
+function loadBans(){try{const s=localStorage.getItem(BAN_KEY);return s?JSON.parse(s):[];}catch{return[];}}
+function saveBans(b){try{localStorage.setItem(BAN_KEY,JSON.stringify(b));}catch{}}
+let bans=loadBans();
+function renderBanList(){const list=document.getElementById("za-ban-list"),countEl=document.getElementById("za-ban-count");list.innerHTML="";if(!bans.length){list.innerHTML='<div class="za-dev-empty">No bans</div>';}else{bans.forEach((b,i)=>{const row=document.createElement("div");row.className="za-ban-row";row.innerHTML='<div><div class="za-ban-name">&#9888; '+escH(b.name)+'</div><div class="za-ban-reason">'+escH(b.time)+'</div></div><button class="za-unban-btn" onclick="zaDevUnban('+i+')">Unban</button>';list.appendChild(row);});}countEl.textContent=bans.length+(bans.length===1?" ban":" bans");}
+
+// ═══════════════════════════════════════════
+// HIGH SCORES
+// ═══════════════════════════════════════════
+const HS_KEY="za_v2_hs";
+function loadHS(){try{const s=localStorage.getItem(HS_KEY);return s?JSON.parse(s):[];}catch{return[];}}
+function saveHS(e){const list=loadHS();list.push(e);list.sort((a,b)=>b.score-a.score);localStorage.setItem(HS_KEY,JSON.stringify(list.slice(0,8)));}
+
+// ═══════════════════════════════════════════
+// AUDIO
+// ═══════════════════════════════════════════
+let audioCtx=null;
+const getAC=()=>{if(!audioCtx)audioCtx=new AudioContext();return audioCtx;};
+function tone(freq,dur,type="square",vol=0.1,freqEnd){if(settings.volume===0)return;try{const ac=getAC(),g=ac.createGain(),o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(freq,ac.currentTime);if(freqEnd!==undefined)o.frequency.exponentialRampToValueAtTime(freqEnd,ac.currentTime+dur);g.gain.setValueAtTime(vol*settings.volume,ac.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+dur);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+dur);}catch{}}
+function sndShoot(){if(charIdx===0)tone(280,.04,"sawtooth",.08,80);else if(charIdx===1)tone(400,.025,"sine",.07,200);else tone(180,.055,"sawtooth",.12,60);}
+function sndShotgun(){tone(180,.07,"sawtooth",.14,60);setTimeout(()=>tone(140,.05,"sawtooth",.08,40),30);}
+function sndSniper(){tone(500,.08,"sawtooth",.22,180);}
+function sndSmg(){tone(350,.02,"sawtooth",.05,120);}
+function sndDeath(){tone(120,.18,"sawtooth",.07,40);}
+function sndBossDeath(){tone(80,.35,"sawtooth",.18,30);setTimeout(()=>tone(60,.25,"square",.1,20),100);}
+function sndPickup(){tone(440,.06,"sine",.07);setTimeout(()=>tone(660,.08,"sine",.07),60);}
+function sndGrenade(){tone(100,.25,"sawtooth",.22,30);setTimeout(()=>tone(80,.2,"square",.15,20),80);}
+function sndAbility(){if(charIdx===0){tone(800,.08,"sawtooth",.14);setTimeout(()=>tone(600,.08,"sawtooth",.12),80);setTimeout(()=>tone(800,.08,"sawtooth",.14),160);}else if(charIdx===1){tone(1200,.12,"sine",.1,200);}else{tone(80,.3,"sawtooth",.18,50);setTimeout(()=>tone(100,.2,"square",.12,40),150);}}
+function sndWaveClear(){[440,550,660,880].forEach((f,i)=>setTimeout(()=>tone(f,.12,"sine",.1),i*100));}
+function sndBanSound(){tone(220,.1,"sawtooth",.12,180);setTimeout(()=>tone(150,.15,"sawtooth",.1,100),120);}
+
+// ═══════════════════════════════════════════
+// BACKGROUND
+// ═══════════════════════════════════════════
+const BG_KEY="za_custom_bg";
+let customBgImg=null,customBgDataUrl=null;
+function zaBgLoad(){try{const s=localStorage.getItem(BG_KEY);if(s){customBgDataUrl=s;applyCustomBgImg(s);}}catch{}}
+function applyCustomBgImg(dataUrl){const img=new Image();img.onload=()=>{customBgImg=img;};img.src=dataUrl;const p=document.getElementById("za-bg-preview-img"),l=document.getElementById("za-bg-preview-label");p.src=dataUrl;p.style.display="block";l.style.display="none";document.getElementById("za-bg-reset-btn").classList.add("active-style");}
+function zaBgReset(){customBgImg=null;customBgDataUrl=null;try{localStorage.removeItem(BG_KEY);}catch{}const p=document.getElementById("za-bg-preview-img"),l=document.getElementById("za-bg-preview-label");p.style.display="none";p.src="";l.style.display="block";document.getElementById("za-bg-reset-btn").classList.remove("active-style");}
+document.getElementById("za-bg-file-input").addEventListener("change",function(){const file=this.files[0];if(!file)return;const reader=new FileReader();reader.onload=function(e){const d=e.target.result;try{localStorage.setItem(BG_KEY,d);}catch{}customBgDataUrl=d;applyCustomBgImg(d);};reader.readAsDataURL(file);this.value="";});
+zaBgLoad();
+
+// ═══════════════════════════════════════════
+// ANIMATED BACKGROUND
+// ═══════════════════════════════════════════
+const bgC=document.getElementById("za-bg-canvas"),bgX=bgC.getContext("2d");
+let bgW=0,bgH=0;
+const bgPts=[];
+for(let i=0;i<70;i++)bgPts.push({x:Math.random()*2000,y:Math.random()*1200,vx:(Math.random()-.5)*.25,vy:Math.random()*.35+.1,r:Math.random()*1.8+.4,a:Math.random()*.38+.05,red:Math.random()<.28});
+function resizeBg(){bgW=bgC.width=innerWidth;bgH=bgC.height=innerHeight;}
+resizeBg();
+function drawBg(ts){const t=ts*.001;if(customBgImg){bgX.drawImage(customBgImg,0,0,bgW,bgH);const ov=bgX.createRadialGradient(bgW/2,bgH/2,bgH*.1,bgW/2,bgH/2,bgH*.9);ov.addColorStop(0,"rgba(0,0,0,0.35)");ov.addColorStop(1,"rgba(0,0,0,0.75)");bgX.fillStyle=ov;bgX.fillRect(0,0,bgW,bgH);}else{bgX.fillStyle="#0a0a0a";bgX.fillRect(0,0,bgW,bgH);const go=(t*8)%60;bgX.strokeStyle="rgba(204,34,0,0.04)";bgX.lineWidth=.5;for(let x=-go;x<bgW+60;x+=60){bgX.beginPath();bgX.moveTo(x,0);bgX.lineTo(x,bgH);bgX.stroke();}for(let y=-go;y<bgH+60;y+=60){bgX.beginPath();bgX.moveTo(0,y);bgX.lineTo(bgW,y);bgX.stroke();}bgPts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.y>bgH+8){p.y=-8;p.x=Math.random()*bgW;}if(p.x<-5)p.x=bgW+5;if(p.x>bgW+5)p.x=-5;bgX.beginPath();bgX.arc(p.x,p.y,p.r,0,Math.PI*2);bgX.fillStyle=p.red?`rgba(204,34,0,${p.a})`:`rgba(60,60,60,${p.a})`;bgX.fill();});const g=bgX.createRadialGradient(bgW/2,bgH/2,bgH*.15,bgW/2,bgH/2,bgH*.88);g.addColorStop(0,"transparent");g.addColorStop(1,"rgba(0,0,0,.78)");bgX.fillStyle=g;bgX.fillRect(0,0,bgW,bgH);}requestAnimationFrame(drawBg);}
+requestAnimationFrame(drawBg);
+
+// ═══════════════════════════════════════════
+// CHARACTER PREVIEW
+// ═══════════════════════════════════════════
+function drawCharPreview(){const ch=CHARACTERS[charIdx],cv=document.getElementById("za-char-canvas"),cx=cv.getContext("2d"),cw=cv.width,chh=cv.height,cx2=cw/2,cy2=chh/2;cx.clearRect(0,0,cw,chh);cx.fillStyle="#0d0d0d";cx.fillRect(0,0,cw,chh);cx.shadowColor=ch.body;cx.shadowBlur=14;cx.fillStyle=ch.body;cx.beginPath();cx.arc(cx2,cy2,16,0,Math.PI*2);cx.fill();cx.strokeStyle=ch.stroke;cx.lineWidth=2;cx.beginPath();cx.arc(cx2,cy2,16,0,Math.PI*2);cx.stroke();cx.shadowBlur=0;cx.fillStyle=ch.gun;cx.fillRect(cx2+10,cy2-5,18,7);cx.fillStyle=ch.accent;cx.fillRect(cx2+10,cy2-5,8,4);cx.fillStyle="#fff";cx.beginPath();cx.arc(cx2+5,cy2-4,3,0,Math.PI*2);cx.fill();cx.fillStyle="#ff2200";cx.beginPath();cx.arc(cx2+5,cy2-4,1.5,0,Math.PI*2);cx.fill();document.getElementById("za-char-name").textContent=ch.name;document.getElementById("za-char-stat").textContent=ch.stat;document.getElementById("za-char-ability").textContent=ch.abilityDesc;}
+
+// ═══════════════════════════════════════════
+// GAME ENGINE
+// ═══════════════════════════════════════════
+const gc=document.getElementById("za-game-canvas"),ctx=gc.getContext("2d");
+let GW=0,GH=0;
+function resizeGame(){GW=gc.width=innerWidth;GH=gc.height=innerHeight;}resizeGame();
+let gameState="menu",lastTime=0,fpsAcc=0,fpsCnt=0,fpsVal=0;
+let player,bullets,zombies,particles,powerups,grenades,explosions,mapDecor;
+let score=0,kills=0,wave=0,waveActive=false,spawnCnt=0,spawnTimer=0;
+let shX=0,shY=0,shT=0,zombieId=0,comboCount=0,comboTimer=0,rageActive=false,rageTimer=0;
+const keys={},mouse={x:0,y:0,down:false};
+let dmgFlashT=0;
+const el=id=>document.getElementById(id);
+
+function genDecor(){mapDecor=[];for(let i=0;i<16;i++)mapDecor.push({type:"blood",x:Math.random()*GW,y:Math.random()*GH,rx:Math.random()*30+8,ry:Math.random()*14+4,rot:Math.random()*Math.PI,a:Math.random()*.12+.03});for(let i=0;i<9;i++)mapDecor.push({type:"box",x:45+Math.random()*(GW-90),y:45+Math.random()*(GH-90),w:Math.random()*28+14,h:Math.random()*28+14,rot:Math.random()*Math.PI});for(let i=0;i<7;i++)mapDecor.push({type:"crack",x:Math.random()*GW,y:Math.random()*GH,len:Math.random()*55+18,ang:Math.random()*Math.PI});}
+function initGameState(){genDecor();const ch=CHARACTERS[charIdx],abilityCools=[8,6,12];player={x:GW/2,y:GH/2,w:20,hp:ch.hp,maxHp:ch.hp,speed:ch.speed,facing:0,fireRate:0,invincible:0,damageMult:1,fireRateMult:1,damageTaken:1,piercing:false,lifesteal:0,abilityCool:0,abilityMaxCool:abilityCools[charIdx],abilityActive:false,abilityCooldownMult:1,grenades:3,grenadeMax:3};bullets=[];zombies=[];particles=[];powerups=[];grenades=[];explosions=[];score=0;kills=0;wave=0;waveActive=false;spawnCnt=0;spawnTimer=0;currentWeapon=0;comboCount=0;comboTimer=0;rageActive=false;rageTimer=0;updateHUD();updateWeaponHUD();updateAbilityHUD();startWave();}
+function startWave(){wave++;el("za-hud-wave").textContent=wave;showBanner("Wave "+wave,wave%5===0?"BOSS WAVE":wave===1?"SURVIVE":"GET READY");waveActive=true;spawnCnt=Math.floor((6+wave*5)*getDiffMult());spawnTimer=0;player.grenades=player.grenadeMax;el("za-grenade-count").textContent=player.grenades;}
+function showBanner(t,s){el("za-wave-banner-text").textContent=t;el("za-wave-banner-sub").textContent=s;el("za-wave-banner").classList.add("show");setTimeout(()=>el("za-wave-banner").classList.remove("show"),2400);}
+function spawnZombie(){const edge=Math.floor(Math.random()*4);let x=0,y=0;if(edge===0){x=Math.random()*GW;y=-32;}else if(edge===1){x=GW+32;y=Math.random()*GH;}else if(edge===2){x=Math.random()*GW;y=GH+32;}else{x=-32;y=Math.random()*GH;}const boss=wave%5===0&&spawnCnt<=1,r=Math.random(),tc=Math.min(1,wave/9);let tier=0;if(boss)tier=3;else if(r<.1*tc)tier=2;else if(r<.3*tc)tier=1;const T=[{c:"#6b7c52",hp:28,spd:82,sz:14,dmg:20,pts:10},{c:"#7a6248",hp:62,spd:118,sz:17,dmg:36,pts:25},{c:"#5c4a6e",hp:135,spd:70,sz:21,dmg:58,pts:50},{c:"#7a1200",hp:520,spd:50,sz:36,dmg:90,pts:200,boss:true}][tier];const dm=getDiffMult();const isExploder=!boss&&tier<2&&Math.random()<.08*Math.min(1,wave/4);const isSprinter=!boss&&!isExploder&&Math.random()<.1*Math.min(1,wave/3);let c=T.c,hp=T.hp*dm,spd=T.spd*(0.88+Math.random()*.24)*dm,sz=T.sz,pts=T.pts;if(isExploder){c="#8a4400";hp*=.7;sz+=3;pts+=15;}if(isSprinter){c="#3d7055";hp*=.5;spd*=1.8;sz-=2;pts+=20;}zombies.push({id:zombieId++,x,y,hp,maxHp:hp,spd,sz,c,dmg:T.dmg,pts,boss:!!T.boss,flash:0,stagger:0,wob:Math.random()*Math.PI*2,exploder:isExploder,sprinter:isSprinter});}
+function ptcl(x,y,color,n,spd){if(!settings.bloodFX)return;for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=spd*(.4+Math.random()*.8);particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,color,sz:Math.random()*3+1});}}
+function shake(a){if(!settings.screenShake)return;shT=.14;shX=(Math.random()-.5)*a;shY=(Math.random()-.5)*a;}
+function fire(){let ang=player.facing;const wpn=WEAPONS[currentWeapon];if(settings.aimAssist&&zombies.length){let best=Infinity,bz=null;zombies.forEach(z=>{const d=Math.hypot(z.x-player.x,z.y-player.y);if(d<best&&d<290){best=d;bz=z;}});if(bz){const za=Math.atan2(bz.y-player.y,bz.x-player.x);let df=za-ang;while(df>Math.PI)df-=Math.PI*2;while(df<-Math.PI)df+=Math.PI*2;if(Math.abs(df)<.45)ang+=df*.55;}}for(let p=0;p<wpn.pellets;p++){const sp=wpn.pellets>1?(((p/(wpn.pellets-1))-.5)*wpn.spread*2)+((Math.random()-.5)*wpn.spread*0.35):(Math.random()-.5)*wpn.spread*2;bullets.push({x:player.x+Math.cos(ang)*20,y:player.y+Math.sin(ang)*20,vx:Math.cos(ang+sp)*wpn.spd,vy:Math.sin(ang+sp)*wpn.spd,life:wpn.life,dmg:wpn.dmg*player.damageMult*(rageActive?2:1),trail:[],color:wpn.color,piercing:wpn.piercing||player.piercing,hitIds:new Set()});}shake(1.2);ptcl(player.x+Math.cos(ang)*22,player.y+Math.sin(ang)*22,"#ffaa00",2,80);if(currentWeapon===0)sndShoot();else if(currentWeapon===1)sndShotgun();else if(currentWeapon===2)sndSmg();else sndSniper();}
+function throwGrenade(){if(player.grenades<=0)return;const ang=Math.atan2(mouse.y-player.y,mouse.x-player.x),dist=Math.min(Math.hypot(mouse.x-player.x,mouse.y-player.y),350);grenades.push({x:player.x,y:player.y,vx:Math.cos(ang)*dist*3,vy:Math.sin(ang)*dist*3,fuse:1.0});player.grenades--;el("za-grenade-count").textContent=player.grenades;shake(2);}
+function explodeAt(x,y,radius,secondary){radius=radius||100;const toKillExplode=[];sndGrenade();shake(secondary?5:12);ptcl(x,y,"#ff6600",secondary?12:24,secondary?90:130);ptcl(x,y,"#ffcc00",secondary?6:14,secondary?60:90);explosions.push({x,y,r:0,maxR:radius,life:1});for(let i=zombies.length-1;i>=0;i--){const z=zombies[i],d=Math.hypot(z.x-x,z.y-y);if(d<radius+z.sz){const dmg=(120*player.damageMult*(rageActive?2:1))*Math.max(0,1-d/radius);z.hp-=dmg;z.flash=.12;if(z.hp<=0)toKillExplode.push(i);}}toKillExplode.forEach(i=>killZombie(i,secondary));mapDecor.push({type:"blood",x,y,rx:40,ry:22,rot:Math.random()*Math.PI,a:.28});}
+
+// ═══════════════════════════════════════════
+// KILL ZOMBIE
+// Rewards/achievements system removed.
+// Index validated before every splice to prevent out-of-bounds crash.
+// ═══════════════════════════════════════════
+function killZombie(idx,noChain){
+  if(idx<0||idx>=zombies.length)return;
+  const z=zombies[idx];
+  if(!z)return;
+  score+=z.pts*getComboMult();
+  kills++;
+  if(player.lifesteal>0)player.hp=Math.min(player.maxHp,player.hp+player.lifesteal);
+  ptcl(z.x,z.y,z.boss?"#cc0000":"#662200",z.boss?18:8,z.boss?110:75);
+  mapDecor.push({type:"blood",x:z.x,y:z.y,rx:z.sz*1.9+Math.random()*10,ry:z.sz*.65+Math.random()*5,rot:Math.random()*Math.PI,a:.22+Math.random()*.1});
+  if(z.exploder&&!noChain)setTimeout(()=>explodeAt(z.x,z.y,85,true),0);
+  if(z.boss)sndBossDeath();else sndDeath();
+  zombies.splice(idx,1);
+  comboCount=Math.min(comboCount+1,16);
+  comboTimer=3.0;
+  updateComboHUD();
+  updateHUD();
+}
+
+const getComboMult=()=>{if(comboCount<3)return 1;if(comboCount<6)return 2;if(comboCount<10)return 3;return 5;};
+function activateAbility(){if(player.abilityCool>0)return;sndAbility();player.abilityCool=player.abilityMaxCool*player.abilityCooldownMult;if(charIdx===0){showBanner("AIRSTRIKE!","BOMBS INCOMING");for(let i=0;i<6;i++){const ox=(Math.random()-.5)*200,oy=(Math.random()-.5)*200;setTimeout(()=>{explodeAt(mouse.x+ox,mouse.y+oy,95);ptcl(mouse.x+ox,mouse.y+oy,"#ffcc00",8,100);},i*130);}}else if(charIdx===1){ptcl(player.x,player.y,"#00ccee",16,90);const ang=Math.atan2(mouse.y-player.y,mouse.x-player.x),dist=Math.min(Math.hypot(mouse.x-player.x,mouse.y-player.y),280);player.x=Math.max(player.w,Math.min(GW-player.w,player.x+Math.cos(ang)*dist));player.y=Math.max(player.w,Math.min(GH-player.w,player.y+Math.sin(ang)*dist));player.invincible=1.2;ptcl(player.x,player.y,"#00ccee",16,90);const abilKills=[];for(let i=zombies.length-1;i>=0;i--){const z=zombies[i],d=Math.hypot(z.x-player.x,z.y-player.y);if(d<80){z.hp-=40*player.damageMult;z.flash=.15;if(z.hp<=0)abilKills.push(i);}}abilKills.forEach(i=>killZombie(i));}else{rageActive=true;rageTimer=7;player.abilityActive=true;player.hp=Math.min(player.maxHp,player.hp+20);shake(8);ptcl(player.x,player.y,"#ff4400",20,100);showBanner("RAGE!","DOUBLE DAMAGE");}updateAbilityHUD();}
+function updateHUD(){const hp=Math.max(0,player.hp);el("za-hud-hp").textContent=Math.ceil(hp);const bar=el("za-hp-bar");bar.style.width=(hp/player.maxHp*100)+"%";bar.style.background=hp<30?"#cc2200":hp<60?"#aaaa22":"#22cc44";el("za-hud-score").textContent=score.toLocaleString();el("za-hud-kills").textContent=kills;}
+function updateWeaponHUD(){for(let i=0;i<4;i++)el("za-wslot-"+i).classList.toggle("active",i===currentWeapon);}
+function updateAbilityHUD(){const maxC=player.abilityMaxCool*player.abilityCooldownMult,pct=player.abilityCool>0?1-player.abilityCool/maxC:1;el("za-ability-bar").style.width=(pct*100)+"%";el("za-ability-label").textContent=CHARACTERS[charIdx].abilityName+(player.abilityCool>0?` (${player.abilityCool.toFixed(1)}s)`:" — READY");}
+function updateComboHUD(){if(comboCount<=1){el("za-combo").classList.remove("visible");return;}el("za-combo").classList.add("visible");el("za-combo-val").textContent="x"+getComboMult();el("za-combo-timer-fill").style.width=(comboTimer/3*100)+"%";}
+function gameOver(){gameState="gameover";dmgFlashT=0;el("za-dmg-overlay").style.background="rgba(204,0,0,0)";gc.classList.remove("active");el("za-hud").classList.remove("visible");el("za-ammo").classList.remove("visible");el("za-weapon-hud").classList.remove("visible");el("za-ability-hud").classList.remove("visible");el("za-combo").classList.remove("visible");const u=currentUser;el("za-gameover-stats").innerHTML=`Score: ${score.toLocaleString()}<br>Kills: ${kills}<br>Wave: ${wave}<br>Character: ${CHARACTERS[charIdx].name}<br>Difficulty: ${DIFFS[diffIdx]}`+(u&&u.type!=="guest"?`<br>Account: ${u.name}`:"");el("za-gameover").classList.add("active");saveHS({score,wave,kills,char:CHARACTERS[charIdx].name,user:currentUser?currentUser.name:"Guest"});}
+function startGame(){el("za-main-menu").classList.remove("active");el("za-gameover").classList.remove("active");el("za-announcer-box").style.display="none";el("za-dev-toggle-btn").style.display="none";bgC.style.display="none";gc.classList.add("active");el("za-hud").classList.add("visible");el("za-ammo").classList.add("visible");el("za-weapon-hud").classList.add("visible");el("za-ability-hud").classList.add("visible");el("za-instruct").classList.add("visible");setTimeout(()=>el("za-instruct").classList.remove("visible"),6000);gameState="playing";lastTime=performance.now();initGameState();requestAnimationFrame(loop);}
+function resumeGame(){gameState="playing";el("za-pause").classList.remove("active");lastTime=performance.now();requestAnimationFrame(loop);}
+function quitToMenu(){gameState="menu";gc.classList.remove("active");el("za-hud").classList.remove("visible");el("za-ammo").classList.remove("visible");el("za-weapon-hud").classList.remove("visible");el("za-ability-hud").classList.remove("visible");el("za-combo").classList.remove("visible");el("za-pause").classList.remove("active");el("za-gameover").classList.remove("active");el("za-main-menu").classList.add("active");el("za-announcer-box").style.display="flex";el("za-dev-toggle-btn").style.display="block";bgC.style.display="block";showMsg(annIdx);startAnnCycle();drawCharPreview();}
+function showAnnPopup(title,msg){el("za-ann-popup-title").textContent=title;const body=el("za-ann-popup-body");body.innerHTML="";msg.split("\n").filter(l=>l.trim()).forEach(line=>{const div=document.createElement("div");div.className="za-ann-popup-line";div.textContent=line;body.appendChild(div);});el("za-ann-popup-overlay").classList.add("open");}
+function zaCloseAnnPopup(){el("za-ann-popup-overlay").classList.remove("open");}
+el("za-ann-popup-overlay").addEventListener("click",function(e){if(e.target===this)zaCloseAnnPopup();});
+
+// ═══════════════════════════════════════════
+// DEV PANEL
+// ═══════════════════════════════════════════
+let devOpen=false,devUnlocked=false;
+const DEV_PASS="Eey32U6umNN";
+function zaToggleDevPanel(){if(!devUnlocked){const input=prompt("DEV panel password:");if(input===null)return;if(input!==DEV_PASS){alert("Wrong password.");return;}devUnlocked=true;}devOpen=!devOpen;el("za-dev-panel").classList.toggle("open",devOpen);el("za-dev-toggle-btn").classList.toggle("active",devOpen);if(devOpen){renderMsgList();updateDevIdx();renderBanList();}}
+function zaDevTab(btn){const pane=btn.dataset.pane;document.querySelectorAll(".za-dev-tab").forEach(t=>t.classList.remove("active"));document.querySelectorAll(".za-dev-tab-pane").forEach(p=>p.classList.remove("active"));btn.classList.add("active");el("za-devp-"+pane).classList.add("active");if(pane==="messages")renderMsgList();if(pane==="bans")renderBanList();if(pane==="compose")setTimeout(()=>el("za-dev-compose-area").focus(),50);}
+function zaDevGoTab(name){const btn=document.querySelector(`.za-dev-tab[data-pane="${name}"]`);if(btn)zaDevTab(btn);}
+function zaDevAddMessage(){const ta=el("za-dev-compose-area"),v=ta.value.trim();if(!v){ta.focus();return;}msgs.push(v);saveMsgs();ta.value="";renderMsgList();startAnnCycle();zaDevGoTab("messages");}
+function zaDevClearCompose(){el("za-dev-compose-area").value="";el("za-dev-compose-area").focus();}
+function zaDevDeleteMsg(i){msgs.splice(i,1);saveMsgs();if(annIdx>=msgs.length)annIdx=Math.max(0,msgs.length-1);if(msgs.length)showMsg(annIdx);else setAnnText("");renderMsgList();startAnnCycle();}
+function zaDevClearAll(){if(!msgs.length)return;if(!confirm("Delete all "+msgs.length+" message(s)?"))return;msgs=[];annIdx=0;saveMsgs();setAnnText("");renderMsgList();if(annTimer)clearInterval(annTimer);}
+function zaDevLaunchPopup(){const title=el("za-popup-title-input").value.trim()||"Announcement",msg=el("za-popup-msg-area").value.trim();if(!msg){el("za-popup-msg-area").focus();return;}fetch("/api/popup/broadcast",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title,message:msg})}).then(r=>r.json()).then(()=>{const btn=document.querySelector("#za-devp-popup .za-dev-btn.ok");if(btn){const orig=btn.textContent;btn.textContent="Sent!";setTimeout(()=>btn.textContent=orig,2500);}}).catch(()=>showAnnPopup(title,msg));}
+function zaDevPlayMsg(i){showMsg(i);startAnnCycle();}
+function zaDevNav(dir){if(!msgs.length)return;showMsg(annIdx+dir);startAnnCycle();}
+function zaDevShowNow(){if(msgs.length)showMsg(annIdx);}
+function zaDevSpeedChange(d){annSpeed=Math.max(1,Math.min(60,annSpeed+d));el("za-dev-speed-val").textContent=annSpeed+"s";startAnnCycle();}
+function zaDevToggleCycle(el2){el2.classList.toggle("on");annAuto=el2.classList.contains("on");startAnnCycle();}
+function zaDevBanPlayer(){const inp=el("za-ban-input"),name=inp.value.trim();if(!name){inp.focus();return;}bans.push({name,time:new Date().toLocaleString()});saveBans(bans);inp.value="";renderBanList();msgs.push("[!] "+name+" has been banned.");saveMsgs();renderMsgList();showMsg(msgs.length-1);startAnnCycle();sndBanSound();}
+function zaDevUnban(i){const name=bans[i].name;bans.splice(i,1);saveBans(bans);renderBanList();msgs.push("[OK] "+name+" has been unbanned.");saveMsgs();renderMsgList();showMsg(msgs.length-1);startAnnCycle();}
+function zaDevClearBans(){if(!bans.length)return;if(!confirm("Clear all "+bans.length+" ban(s)?"))return;bans=[];saveBans(bans);renderBanList();}
+el("za-dev-panel").addEventListener("keydown",e=>e.stopPropagation(),true);
+el("za-dev-panel").addEventListener("keyup",e=>e.stopPropagation(),true);
+el("za-dev-compose-area").addEventListener("keydown",function(e){e.stopPropagation();if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();zaDevAddMessage();}});
+function connectSSE(){fetch("/api/popup/events",{method:"HEAD"}).then(r=>{if(r.ok||r.status===200){const es=new EventSource("/api/popup/events");es.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.type==="popup")showAnnPopup(d.title,d.message);}catch{}};es.onerror=()=>{es.close();setTimeout(connectSSE,30000);};}}).catch(()=>{});}
+connectSSE();
+
+// ═══════════════════════════════════════════
+// GAME LOOP
+// ═══════════════════════════════════════════
+function loop(ts){if(gameState!=="playing")return;const dt=Math.min((ts-lastTime)/1000,.028);lastTime=ts;fpsAcc+=dt;fpsCnt++;if(fpsAcc>=.6){fpsVal=Math.round(fpsCnt/fpsAcc);fpsAcc=0;fpsCnt=0;}el("za-fps").textContent=settings.showFPS?fpsVal+" FPS":"";update(dt,ts);render(ts);requestAnimationFrame(loop);}
+
+function update(dt,ts){
+  if(shT>0){shT-=dt;if(shT<=0){shX=0;shY=0;}}
+  let dx=0,dy=0;
+  if(keys["ArrowLeft"]||keys["a"]||keys["A"])dx-=1;
+  if(keys["ArrowRight"]||keys["d"]||keys["D"])dx+=1;
+  if(keys["ArrowUp"]||keys["w"]||keys["W"])dy-=1;
+  if(keys["ArrowDown"]||keys["s"]||keys["S"])dy+=1;
+  if(dx&&dy){dx*=.7071;dy*=.7071;}
+  const spd=player.speed*(rageActive?1.4:1);
+  player.x=Math.max(player.w,Math.min(GW-player.w,player.x+dx*spd*dt));
+  player.y=Math.max(player.w,Math.min(GH-player.w,player.y+dy*spd*dt));
+  player.facing=Math.atan2(mouse.y-player.y,mouse.x-player.x);
+  if(player.invincible>0)player.invincible-=dt;
+  if(player.fireRate>0)player.fireRate-=dt;
+  if(mouse.down&&player.fireRate<=0){fire();player.fireRate=WEAPONS[currentWeapon].fireRate*player.fireRateMult;}
+  if(rageActive){rageTimer-=dt;if(rageTimer<=0){rageActive=false;player.abilityActive=false;}}
+  if(player.abilityCool>0){player.abilityCool=Math.max(0,player.abilityCool-dt);updateAbilityHUD();}
+  if(comboTimer>0){comboTimer-=dt;if(comboTimer<=0){comboCount=0;updateComboHUD();}else{updateComboHUD();}}
+  if(dmgFlashT>0){dmgFlashT-=dt;el("za-dmg-overlay").style.background=`rgba(204,0,0,${Math.max(0,dmgFlashT)*0.35})`;if(dmgFlashT<=0)el("za-dmg-overlay").style.background="rgba(204,0,0,0)";}
+
+  bullets.forEach(b=>{b.trail.unshift({x:b.x,y:b.y});if(b.trail.length>8)b.trail.pop();b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;});
+  bullets=bullets.filter(b=>b.life>0&&b.x>-20&&b.x<GW+20&&b.y>-20&&b.y<GH+20);
+
+  grenades.forEach(g=>{g.x+=g.vx*dt;g.y+=g.vy*dt;g.vx*=.92;g.vy*=.92;g.fuse-=dt;if(g.fuse<=0)explodeAt(g.x,g.y);});
+  grenades=grenades.filter(g=>g.fuse>0);
+
+  explosions.forEach(e=>{e.r+=dt*280;e.life-=dt*1.8;});
+  explosions=explosions.filter(e=>e.life>0);
+
+  if(spawnTimer>0)spawnTimer-=dt;
+  if(waveActive&&spawnCnt>0&&spawnTimer<=0){spawnZombie();spawnCnt--;const baseDelay=Math.max(.12,1.5-wave*.07);spawnTimer=baseDelay*(0.6+Math.random()*.8);}
+  if(waveActive&&spawnCnt===0&&zombies.length===0){waveActive=false;sndWaveClear();setTimeout(()=>startWave(),2200);}
+
+  // ── ZOMBIE UPDATE — batch kills to avoid the shotgun close-range index crash ──
+  // When 6 shotgun pellets all hit the same zombie in one frame,
+  // calling killZombie(zi) inside the forEach would splice the array mid-iteration,
+  // making subsequent calls reference the wrong zombie (or go out of bounds).
+  // Fix: collect indices that need killing, then sort descending and splice in reverse.
+  const _toKill=new Set();
+  zombies.forEach((z,zi)=>{
+    z.wob+=dt*2.5;
+    if(z.flash>0)z.flash-=dt;
+    const ang=Math.atan2(player.y-z.y,player.x-z.x);
+    z.x+=Math.cos(ang)*z.spd*dt;
+    z.y+=Math.sin(ang)*z.spd*dt;
+    bullets.forEach(b=>{
+      if(b.hitIds.has(z.id))return;
+      const d=Math.hypot(b.x-z.x,b.y-z.y);
+      if(d<z.sz+5){
+        z.hp-=b.dmg;
+        z.flash=.1;
+        b.hitIds.add(z.id);
+        if(!b.piercing)b.life=-1;
+        if(z.hp<=0)_toKill.add(zi);
+      }
+    });
+    const dp=Math.hypot(z.x-player.x,z.y-player.y);
+    if(dp<z.sz+player.w&&player.invincible<=0){
+      player.hp-=z.dmg*player.damageTaken*dt*1.2;
+      player.hp=Math.max(0,player.hp);
+      dmgFlashT=.25;
+      updateHUD();
+      if(player.hp<=0)gameOver();
+    }
+  });
+  // Kill in reverse index order so earlier splices don't shift later indices
+  [..._toKill].sort((a,b)=>b-a).forEach(zi=>killZombie(zi));
+
+
+  particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.92;p.vy*=.92;p.life-=dt*1.4;});
+  particles=particles.filter(p=>p.life>0);
+}
+
+function render(ts){
+  const sx=shT>0?shX:0,sy=shT>0?shY:0;
+  ctx.save();ctx.translate(sx,sy);
+  ctx.fillStyle="#0d0d0d";ctx.fillRect(-sx,-sy,GW,GH);
+  mapDecor.forEach(d=>{ctx.save();ctx.translate(d.x,d.y);ctx.rotate(d.rot||0);if(d.type==="blood"){ctx.globalAlpha=d.a;ctx.fillStyle="#550000";ctx.beginPath();ctx.ellipse(0,0,d.rx,d.ry,0,0,Math.PI*2);ctx.fill();}else if(d.type==="box"){ctx.globalAlpha=.08;ctx.strokeStyle="#333";ctx.lineWidth=1;ctx.strokeRect(-d.w/2,-d.h/2,d.w,d.h);}else if(d.type==="crack"){ctx.globalAlpha=.07;ctx.strokeStyle="#222";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(d.ang)*d.len,Math.sin(d.ang)*d.len);ctx.stroke();}ctx.restore();});
+  ctx.globalAlpha=1;
+  particles.forEach(p=>{ctx.globalAlpha=p.life*.8;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.sz*p.life,0,Math.PI*2);ctx.fill();});ctx.globalAlpha=1;
+  explosions.forEach(e=>{const g=ctx.createRadialGradient(e.x,e.y,0,e.x,e.y,e.r);g.addColorStop(0,`rgba(255,200,80,${e.life*.7})`);g.addColorStop(.4,`rgba(255,80,0,${e.life*.5})`);g.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,Math.PI*2);ctx.fill();});
+  zombies.forEach(z=>{ctx.save();ctx.translate(z.x,z.y);const ang=Math.atan2(player.y-z.y,player.x-z.x);const wob=Math.sin(z.wob)*0.22;ctx.rotate(ang+wob);if(z.flash>0){ctx.shadowColor="#ff3300";ctx.shadowBlur=16;}
+    // Body
+    ctx.fillStyle=z.c;ctx.beginPath();ctx.arc(0,0,z.sz,0,Math.PI*2);ctx.fill();
+    // Skin texture / rot overlay
+    ctx.globalAlpha=0.18;ctx.fillStyle="#000";ctx.beginPath();ctx.arc(z.sz*.2,z.sz*.1,z.sz*.55,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+    // Boss glow ring
+    if(z.boss){ctx.strokeStyle="#660000";ctx.lineWidth=3;ctx.stroke();ctx.shadowColor="#cc0000";ctx.shadowBlur=22;ctx.strokeStyle="#aa0000";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,z.sz+5,0,Math.PI*2);ctx.stroke();}
+    ctx.shadowBlur=0;
+    // Eyes (white sclera + red iris — zombie look)
+    const eyeOff=z.sz*.38;ctx.fillStyle="#ddd";ctx.beginPath();ctx.ellipse(eyeOff,-z.sz*.28,z.sz*.2,z.sz*.15,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#ddd";ctx.beginPath();ctx.ellipse(eyeOff,z.sz*.28,z.sz*.2,z.sz*.15,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=z.boss?"#ff0000":"#cc2200";ctx.beginPath();ctx.arc(eyeOff+z.sz*.06,-z.sz*.28,z.sz*.1,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(eyeOff+z.sz*.06,z.sz*.28,z.sz*.1,0,Math.PI*2);ctx.fill();
+    // Arm reaching forward
+    ctx.strokeStyle=z.c;ctx.lineWidth=z.sz*.28;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(z.sz*.5,z.sz*.25);ctx.lineTo(z.sz*1.35,z.sz*.1);ctx.stroke();ctx.beginPath();ctx.moveTo(z.sz*.5,-z.sz*.25);ctx.lineTo(z.sz*1.35,-z.sz*.1);ctx.stroke();
+    // HP bar
+    if(z.hp<z.maxHp){const bw=z.sz*2.2,bh=3,bx=-z.sz*1.1,by=-z.sz-10;ctx.fillStyle="#1a0000";ctx.fillRect(bx,by,bw,bh);ctx.fillStyle=z.hp/z.maxHp>0.5?"#448822":"#cc2200";ctx.fillRect(bx,by,bw*(z.hp/z.maxHp),bh);}
+    ctx.restore();});
+  const ch=CHARACTERS[charIdx];
+  bullets.forEach(b=>{ctx.save();if(b.trail.length>1){ctx.strokeStyle=b.color;ctx.lineWidth=2;ctx.globalAlpha=.35;ctx.beginPath();ctx.moveTo(b.trail[0].x,b.trail[0].y);b.trail.forEach(t=>ctx.lineTo(t.x,t.y));ctx.stroke();}ctx.globalAlpha=1;ctx.shadowColor=b.color;ctx.shadowBlur=8;ctx.fillStyle=b.color;ctx.beginPath();ctx.arc(b.x,b.y,3,0,Math.PI*2);ctx.fill();ctx.restore();});
+  ctx.save();ctx.translate(player.x,player.y);
+  if(player.invincible>0)ctx.globalAlpha=.5+Math.sin(ts*.02)*.5;
+  if(rageActive){ctx.shadowColor="#ff4400";ctx.shadowBlur=20+Math.sin(ts*.01)*8;}
+  ctx.rotate(player.facing);
+  if(charIdx===1&&player.invincible>0){ctx.shadowColor="#00ccee";ctx.shadowBlur=24;}
+  ctx.fillStyle=ch.body;ctx.beginPath();ctx.arc(0,0,player.w/2,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=ch.stroke;ctx.lineWidth=2;ctx.stroke();ctx.shadowBlur=0;
+  ctx.fillStyle=ch.gun;ctx.fillRect(8,-4,16,6);ctx.fillStyle=ch.accent;ctx.fillRect(8,-4,7,4);
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(4,-3.5,2.5,0,Math.PI*2);ctx.fill();ctx.fillStyle="#ff2200";ctx.beginPath();ctx.arc(4,-3.5,1.2,0,Math.PI*2);ctx.fill();
+  ctx.restore();ctx.restore();
+}
+
+// ═══════════════════════════════════════════
+// UI WIRING
+// ═══════════════════════════════════════════
+el("za-play-btn").onclick     = ()=>startGame();
+el("za-settings-btn").onclick = ()=>zaOpenSettings();
+el("za-settings-back").onclick= ()=>el("za-settings-panel").classList.remove("open");
+el("za-music-btn").onclick    = ()=>{
+  _applyMusicProvider();
+  el("za-music-panel").classList.add("open");
+  el("za-main-menu").classList.remove("active");
+  el("za-trax-wrap").classList.add("music-open");
+};
+el("za-music-back").onclick   = ()=>{ el("za-music-panel").classList.remove("open"); el("za-trax-wrap").classList.remove("music-open"); el("za-main-menu").classList.add("active"); };
+el("za-hs-btn").onclick = ()=>{
+  const list=el("za-hs-list"),hs=loadHS();list.innerHTML="";
+  if(!hs.length)list.innerHTML='<div class="za-hs-row" style="justify-content:center;color:#333;">No scores yet — play the game!</div>';
+  else hs.forEach((s,i)=>{const row=document.createElement("div");row.className="za-hs-row"+(i===0?" gold":"");row.innerHTML=`<span>#${i+1} ${escH(s.user||"?")} — ${escH(s.char)}</span><span>${s.score.toLocaleString()} pts</span>`;list.appendChild(row);});
+  el("za-hs-panel").classList.add("open");
+};
+el("za-hs-back").onclick      = ()=>el("za-hs-panel").classList.remove("open");
+el("za-credits-btn").onclick  = ()=>el("za-credits-panel").classList.add("open");
+el("za-credits-back").onclick = ()=>el("za-credits-panel").classList.remove("open");
+el("za-ch-prev").onclick = ()=>{ charIdx=(charIdx-1+CHARACTERS.length)%CHARACTERS.length; drawCharPreview(); };
+el("za-ch-next").onclick = ()=>{ charIdx=(charIdx+1)%CHARACTERS.length; drawCharPreview(); };
+el("za-resume-btn").onclick = ()=>resumeGame();
+el("za-quit-btn").onclick   = ()=>quitToMenu();
+el("za-again-btn").onclick  = ()=>startGame();
+el("za-menu-btn").onclick   = ()=>quitToMenu();
+
+const volSlider=el("za-vol");
+volSlider.oninput=()=>{ settings.volume=volSlider.value/100; el("za-vol-label").textContent=volSlider.value+"%"; };
+el("za-diff-btn").onclick=()=>{ diffIdx=(diffIdx+1)%DIFFS.length; el("za-diff-label").textContent=DIFFS[diffIdx]; };
+function mkToggle(id,key){const tog=el(id);tog.onclick=()=>{tog.classList.toggle("on");settings[key]=tog.classList.contains("on");};}
+mkToggle("za-tog-shake","screenShake");
+mkToggle("za-tog-blood","bloodFX");
+mkToggle("za-tog-fps","showFPS");
+mkToggle("za-tog-aim","aimAssist");
+
+// ── PANIC ──
+let _panicOn=false,_panicSavedTitle='',_panicSavedFav='';
+function zaPanic(){
+  const overlay=el('za-panic-overlay');
+  _panicOn=!_panicOn;
+  if(_panicOn){
+    _panicSavedTitle=document.title;
+    const fav=el('za-favicon');_panicSavedFav=fav?fav.href:'';
+    overlay.classList.add('active');
+    document.title='Schoology';
+    if(fav)fav.href=STEALTH_FAVICONS.schoology;
+    if(gameState==='playing')gameState='paused';
+  }else{
+    overlay.classList.remove('active');
+    document.title=_panicSavedTitle||'Zombie Attack v2.3';
+    const fav=el('za-favicon');if(fav&&_panicSavedFav)fav.href=_panicSavedFav;
+    if(gameState==='paused')resumeGame();
+  }
+}
+
+document.addEventListener("keydown",e=>{
+  if(e.key==="`"){zaPanic();return;}
+  if(_panicOn)return;
+  if(e.key==="Escape"){if(gameState==="playing"){gameState="paused";el("za-pause").classList.add("active");return;}if(gameState==="paused"){resumeGame();return;}}
+  if(["1","2","3","4"].includes(e.key)&&gameState==="playing"){currentWeapon=parseInt(e.key)-1;updateWeaponHUD();}
+  if((e.key==="q"||e.key==="Q")&&gameState==="playing")activateAbility();
+  keys[e.key]=true;
+});
+document.addEventListener("keyup",  e=>{ keys[e.key]=false; });
+document.addEventListener("mousemove",e=>{ mouse.x=e.clientX; mouse.y=e.clientY; });
+document.addEventListener("mousedown",e=>{ if(e.button===0)mouse.down=true; if(e.button===2&&gameState==="playing")throwGrenade(); });
+document.addEventListener("mouseup",  e=>{ if(e.button===0)mouse.down=false; });
+document.addEventListener("contextmenu",e=>e.preventDefault());
+window.addEventListener("resize",()=>{ resizeBg(); resizeGame(); });
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+_loadMusicProvider();
+_loadStealthSettings();
+const _savedUser=loadAccount();
+if(_savedUser){
+  currentUser=_savedUser;
+  pfpLoad();
+  zaUpdateBadge(_savedUser);
+  document.getElementById("za-login-screen").classList.add("hidden");
+  document.getElementById("za-main-menu").classList.add("active");
+  showMsg(0);startAnnCycle();drawCharPreview();
+}
+</script>
+</body>
+</html>
